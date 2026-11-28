@@ -4,7 +4,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { PhotographerProfileMe, PublicBooking, PublicPhoto, PublicPortfolio } from "@/lib/types/public";
-import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaDateString, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 interface AvailabilitySlot {
   id: string;
@@ -15,7 +15,7 @@ interface AvailabilitySlot {
 }
 
 function localDateString(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return dhakaDateString(date);
 }
 export default function PhotographerDashboardPage() {
   const { data: profile, loading: profileLoading, error: profileError } =
@@ -28,7 +28,7 @@ export default function PhotographerDashboardPage() {
   );
   const { data: bookings, loading: bookingsLoading } = useApi<
     PublicBooking[] | null
-  >("/api/bookings");
+  >("/api/bookings?scope=photographer");
   const availabilityUrl = profile?.user_id
     ? `/api/availability?photographerId=${profile.user_id}&from=${localDateString(new Date())}&to=9999-12-31&limit=1000`
     : "/api/availability?photographerId=00000000-0000-0000-0000-000000000000&from=2026-01-01&to=2026-01-02";

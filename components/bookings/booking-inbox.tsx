@@ -12,7 +12,8 @@ function dateInDhaka(value: string | Date) {
 }
 
 export function BookingInbox({ role }: { role: "CLIENT" | "PHOTOGRAPHER" }) {
-  const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?limit=100");
+  const scope = role === "CLIENT" ? "client" : "photographer";
+  const { data, loading, error } = useApi<PublicBooking[] | null>(`/api/bookings?scope=${scope}&limit=100`);
   if (loading) return <div className="space-y-4"><h1 className="text-[32px] font-bold">Messages</h1>{[0, 1, 2].map((item) => <div key={item} className="skeleton h-28 rounded-sm" />)}</div>;
   if (error) return <EmptyState title="Unable to load conversations" description={error} />;
   const bookings = data ?? [];

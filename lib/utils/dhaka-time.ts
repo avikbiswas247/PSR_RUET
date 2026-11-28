@@ -6,6 +6,19 @@ export function dhakaDateString(date = new Date()) {
   return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
+/** Return a YYYY-MM-DD value for PostgreSQL dates and API timestamps in Dhaka. */
+export function dhakaIsoDate(value: string | Date) {
+  const source = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(source)) return source;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return source.slice(0, 10);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 export function formatDhakaDate(value: string | Date, options: Intl.DateTimeFormatOptions = {
   weekday: "long", year: "numeric", month: "long", day: "numeric",
 }) {

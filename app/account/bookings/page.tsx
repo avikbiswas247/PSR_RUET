@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { useApi } from "@/lib/hooks/use-api";
 import { PublicBooking } from "@/lib/types/public";
-import { dhakaDateString, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaDateString, dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 const FILTERS = ["ALL", "PENDING", "ACCEPTED", "CONFIRMED", "REJECTED", "CANCELLED", "COMPLETED"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -21,7 +21,7 @@ function displayTime(value: string | Date) {
 }
 
 export default function AccountBookingsPage() {
-  const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?limit=100");
+  const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?scope=client&limit=100");
   const [filter, setFilter] = useState<Filter>("ALL");
   const [sort, setSort] = useState<Sort>("newest");
 
@@ -31,8 +31,8 @@ export default function AccountBookingsPage() {
       if (sort === "oldest") return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       if (sort === "upcoming") {
         const today = dhakaDateString();
-        const aDate = String(a.booking_date).slice(0, 10);
-        const bDate = String(b.booking_date).slice(0, 10);
+        const aDate = dhakaIsoDate(a.booking_date);
+        const bDate = dhakaIsoDate(b.booking_date);
         const aUpcoming = aDate >= today;
         const bUpcoming = bDate >= today;
         if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;

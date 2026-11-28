@@ -138,7 +138,7 @@ export async function requestBooking(input: {
   ]);
   if (photographerUser?.email) {
     try {
-      await sendBookingRequestEmail({
+      const delivery = await sendBookingRequestEmail({
         to: photographerUser.email,
         photographerName: photographerUser.full_name || "Photographer",
         clientName: clientUser?.full_name || "A client",
@@ -155,6 +155,7 @@ export async function requestBooking(input: {
         budget: booking.budget == null ? null : Number(booking.budget),
         photographerTitle: photographerProfile?.title || null,
       });
+      console.info("[Booking] Booking request email sent", booking.id, delivery.messageId);
     } catch (error) {
       console.error("[Booking] Email could not be sent for booking", booking.id, error instanceof Error ? error.message : "Unknown error");
     }

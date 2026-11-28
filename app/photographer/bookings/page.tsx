@@ -16,7 +16,7 @@ function displayDate(value: string | Date) {
 }
 
 export default function PhotographerBookingsPage() {
-  const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?limit=100");
+  const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?scope=photographer&limit=100");
   const [filter, setFilter] = useState<Filter>("ALL");
   const bookings = useMemo(() => loading ? [] : (data ?? []), [data, loading]);
   const visibleBookings = useMemo(() => bookings.filter((booking) => filter === "ALL" || booking.status === filter), [bookings, filter]);

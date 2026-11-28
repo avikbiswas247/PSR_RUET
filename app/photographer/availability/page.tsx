@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PhotographerProfileMe } from "@/lib/types/public";
 import { useApi } from "@/lib/hooks/use-api";
-import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 interface AvailabilitySlot {
   id: string;
@@ -41,7 +41,7 @@ export default function PhotographerAvailabilityPage() {
   const slotsList = slotsLoading
     ? []
     : Array.from(new Map<string, AvailabilitySlot>([...localSlots, ...(slots ?? [])].map((slot): [string, AvailabilitySlot] => [slot.id, slot])).values())
-        .sort((a, b) => `${String(a.available_date).slice(0, 10)}${String(a.start_time)}`.localeCompare(`${String(b.available_date).slice(0, 10)}${String(b.start_time)}`));
+        .sort((a, b) => `${dhakaIsoDate(a.available_date)}${String(a.start_time)}`.localeCompare(`${dhakaIsoDate(b.available_date)}${String(b.start_time)}`));
 
   const handleCreate = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {

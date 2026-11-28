@@ -8,7 +8,7 @@ import { PageContainer } from "@/components/layout/page-container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import type { CommunityProfileDetail, CommunityProfilePhoto } from "@/lib/types/public";
-import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaDateString, dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 interface AvailabilitySlot {
   id: string;
@@ -19,7 +19,7 @@ interface AvailabilitySlot {
 }
 
 function localDateString(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return dhakaDateString(date);
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -202,15 +202,24 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
                 <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Booking calendar</p>
                 <h2 className="text-xl font-semibold text-text">Upcoming availability</h2>
               </div>
-              {canBook && <Link href={`/book/${profile.id}`} className="rounded-lg bg-orange px-4 py-2 text-sm font-bold text-[#14110f] transition hover:bg-orange-deep">Book a session</Link>}
+              {canBook && <Link href={`/book/${userId}`} className="rounded-lg bg-orange px-4 py-2 text-sm font-bold text-[#14110f] transition hover:bg-orange-deep">Book a session</Link>}
             </div>
             {openSlots.length === 0 ? (
               <p className="text-sm text-muted">No open booking slots are listed right now.</p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {openSlots.slice(0, 6).map((slot) => (
-                  <div key={slot.id} className="rounded-xl border line-border bg-surface-2 p-3">
+                  <div key={slot.id} className="flex flex-col rounded-xl border line-border bg-surface-2 p-3">
                     <p className="text-sm font-semibold text-text">{formatDhakaDate(slot.available_date, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</p>
+                    {canBook && (
+                      <Link
+                        href={`/book/${userId}?date=${encodeURIComponent(dhakaIsoDate(slot.available_date))}&slotId=${encodeURIComponent(slot.id)}`}
+                        aria-label={`Book in advance for ${formatDhakaDate(slot.available_date)} at ${formatDhakaTime(slot.start_time)}`}
+                        className="order-3 mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-orange px-4 py-2 text-xs font-bold text-[#14110f] transition hover:bg-orange-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2"
+                      >
+                        Book in advance
+                      </Link>
+                    )}
                     <p className="mt-1 text-xs text-muted">{formatDhakaTime(slot.start_time)} – {formatDhakaTime(slot.end_time)} · Dhaka time</p>
                   </div>
                 ))}

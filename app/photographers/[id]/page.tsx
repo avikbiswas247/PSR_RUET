@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { useAuth } from "@/components/providers/auth-provider";
 import { PublicPhotographer, PublicPhoto } from "@/lib/types/public";
-import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaDateString, dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 interface AvailabilitySlot {
   id: string;
@@ -19,7 +19,7 @@ interface AvailabilitySlot {
 }
 
 function localDateString(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return dhakaDateString(date);
 }
 
 export default function PhotographerDetailPage({
@@ -309,8 +309,15 @@ export default function PhotographerDetailPage({
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {openSlots.slice(0, 6).map((slot) => (
-                <div key={slot.id} className="rounded-lg border border-line-border bg-bg p-3">
+                <div key={slot.id} className="flex flex-col rounded-lg border border-line-border bg-bg p-3">
                   <p className="text-sm font-semibold">{formatDhakaDate(slot.available_date, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</p>
+                  <Link
+                    href={`/book/${photographerId}?date=${encodeURIComponent(dhakaIsoDate(slot.available_date))}&slotId=${encodeURIComponent(slot.id)}`}
+                    aria-label={`Book in advance for ${formatDhakaDate(slot.available_date)} at ${formatDhakaTime(slot.start_time)}`}
+                    className="order-3 mt-3 inline-flex min-h-10 w-full items-center justify-center rounded-md bg-orange px-4 py-2 text-xs font-bold text-black transition hover:bg-orange/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
+                  >
+                    Book in advance
+                  </Link>
                   <p className="mt-1 text-xs text-muted">{formatDhakaTime(slot.start_time)} – {formatDhakaTime(slot.end_time)} · Dhaka time</p>
                 </div>
               ))}

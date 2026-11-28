@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApi } from "@/lib/hooks/use-api";
 import { PublicPhotographer } from "@/lib/types/public";
 import { PHOTOGRAPHY_SERVICES } from "@/lib/constants/booking";
-import { dhakaDateString, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { dhakaDateString, dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
 interface AvailabilitySlot {
   id: string;
@@ -43,20 +43,35 @@ function monthDateRange(month: string) {
 }
 
 function isoDate(value: string | Date) {
-  return String(value).slice(0, 10);
+  return dhakaIsoDate(value);
+}
+
+function isValidDate(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }
 
 export default function BookPhotographerPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ photographerId: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { photographerId } = use(params);
+  const query = use(searchParams);
   const submitRef = useRef(false);
   const currentMonth = dhakaDateString().slice(0, 7);
-  const [calendarMonth, setCalendarMonth] = useState(currentMonth);
+  const requestedDate = typeof query.date === "string" && isValidDate(query.date) ? query.date : null;
+  const requestedSlotId = typeof query.slotId === "string" ? query.slotId : null;
+  const bookingReturnPath = requestedDate && requestedSlotId
+    ? `/book/${photographerId}?${new URLSearchParams({ date: requestedDate, slotId: requestedSlotId }).toString()}`
+    : `/book/${photographerId}`;
+  const [calendarMonth, setCalendarMonth] = useState(requestedDate?.slice(0, 7) ?? currentMonth);
   const draftOwnerId = user?.id ?? null;
   const draftKey = draftOwnerId ? `psr-booking-draft:${draftOwnerId}:${photographerId}` : "";
   const { from: fromDate, to: toDate } = useMemo(() => monthDateRange(calendarMonth), [calendarMonth]);
@@ -80,6 +95,8 @@ export default function BookPhotographerPage({
   const [selectedSlot, setSelectedSlot] = useState<AvailabilitySlot | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [loadedDraftKey, setLoadedDraftKey] = useState("");
+  const requestedSlotApplied = useRef(false);
+  const bookingDraftReady = draftOwnerId ? loadedDraftKey === draftKey : loadedDraftKey === "";
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -100,7 +117,7 @@ export default function BookPhotographerPage({
         setFormData({ title: "", description: "", location: "", photographyType: "", customPhotographyDescription: "", budget: "" });
         setSelectedSlot(null);
         setSelectedDate(null);
-        setCalendarMonth(currentMonth);
+        setCalendarMonth(requestedDate?.slice(0, 7) ?? currentMonth);
         setLoadedDraftKey("");
         return;
       }
@@ -112,6 +129,7 @@ export default function BookPhotographerPage({
           const draft = JSON.parse(saved) as { version?: number; userId?: string | null; formData?: Partial<typeof formData>; selectedSlot?: AvailabilitySlot | null; selectedDate?: string | null };
           if (draft.version !== 1 || draft.userId !== draftOwnerId || !draft.formData || typeof draft.formData !== "object") throw new Error("Outdated booking draft");
           const stringField = (value: unknown) => typeof value === "string" ? value : "";
+          const restoredDate = draft.selectedDate ?? undefined;
           setFormData({
             title: stringField(draft.formData.title),
             description: stringField(draft.formData.description),
@@ -120,10 +138,10 @@ export default function BookPhotographerPage({
             customPhotographyDescription: stringField(draft.formData.customPhotographyDescription),
             budget: stringField(draft.formData.budget),
           });
-          if (draft.selectedSlot && typeof draft.selectedSlot.id === "string") setSelectedSlot(draft.selectedSlot);
-          if (draft.selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(draft.selectedDate)) {
-            setSelectedDate(draft.selectedDate);
-            setCalendarMonth(draft.selectedDate.slice(0, 7));
+          if (!requestedSlotId && draft.selectedSlot && typeof draft.selectedSlot.id === "string") setSelectedSlot(draft.selectedSlot);
+          if (!requestedSlotId && isValidDate(restoredDate)) {
+            setSelectedDate(restoredDate);
+            setCalendarMonth(restoredDate.slice(0, 7));
           }
         } catch {
           sessionStorage.removeItem(draftKey);
@@ -136,7 +154,7 @@ export default function BookPhotographerPage({
       }
     }, 0);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [currentMonth, draftKey, draftOwnerId]);
+  }, [currentMonth, draftKey, draftOwnerId, requestedDate, requestedSlotId]);
 
   useEffect(() => {
     if (!draftOwnerId || !draftKey || loadedDraftKey !== draftKey) return;
@@ -152,6 +170,43 @@ export default function BookPhotographerPage({
     () => allSlots.filter((s) => s.is_available),
     [allSlots]
   );
+  useEffect(() => {
+    if (!requestedSlotId || !requestedDate || requestedSlotApplied.current || authLoading || !bookingDraftReady || !photographer?.user_id) return;
+    requestedSlotApplied.current = true;
+    const controller = new AbortController();
+    const loadRequestedSlot = async () => {
+      try {
+        if (photographer.is_available === false) throw new Error("This photographer is not accepting booking requests right now.");
+        const search = new URLSearchParams({
+          photographerId: photographer.user_id!,
+          from: requestedDate,
+          to: requestedDate,
+          openOnly: "true",
+        });
+        const response = await fetch(`/api/availability?${search.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error?.message || payload.message || "Unable to verify this availability slot.");
+        const matchingSlot = Array.isArray(payload.data)
+          ? (payload.data as AvailabilitySlot[]).find((slot) => slot.id === requestedSlotId && isoDate(slot.available_date) === requestedDate && slot.is_available)
+          : null;
+        if (!matchingSlot) throw new Error("This availability slot is no longer open. Please choose another time.");
+        setSelectedDate(requestedDate);
+        setSelectedSlot(matchingSlot);
+        setNotice("");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setSelectedDate(requestedDate);
+        setSelectedSlot(null);
+        setNotice(error instanceof Error ? error.message : "This availability slot is no longer open. Please choose another time.");
+        setNoticeType("error");
+      }
+    };
+    void loadRequestedSlot();
+    return () => controller.abort();
+  }, [authLoading, bookingDraftReady, photographer?.is_available, photographer?.user_id, requestedDate, requestedSlotId]);
   const slotsForSelectedDate = useMemo(
     () => (selectedDate && photographer?.is_available !== false
       ? allSlots.filter((s) => isoDate(s.available_date) === selectedDate && s.is_available)
@@ -307,7 +362,7 @@ export default function BookPhotographerPage({
   const canBook = !!selectedSlot && !!formData.title.trim() && !!formData.description.trim() && !!formData.photographyType && !busy;
 
   // Loading state
-  if ((draftOwnerId ? loadedDraftKey !== draftKey : loadedDraftKey !== "") || photoLoading || slotsLoading) {
+  if (authLoading || !bookingDraftReady || photoLoading || slotsLoading) {
     return (
       <div className="min-h-[calc(100vh-92px)] bg-[#090909]">
         <div className="section-pad max-w-[1200px] mx-auto">
@@ -757,7 +812,7 @@ export default function BookPhotographerPage({
                     <div className="flex flex-col gap-3 sm:flex-row">
                       <Button type="button" variant="outline" className="flex-1" onClick={() => setReviewing(false)}>Edit booking</Button>
                       {authRequired ? (
-                        <Link className="button button-primary flex-1 text-center" href={`/sign-in?next=${encodeURIComponent(`/book/${photographerId}`)}`}>Sign in to continue</Link>
+                      <Link className="button button-primary flex-1 text-center" href={`/sign-in?next=${encodeURIComponent(bookingReturnPath)}`}>Sign in to continue</Link>
                       ) : (
                         <Button type="button" variant="primary" className="flex-1" onClick={confirmBooking} disabled={busy || !selectedSlot}>
                           {busy ? "Sending request…" : "Send Booking Request"}

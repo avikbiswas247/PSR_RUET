@@ -14,6 +14,15 @@ export async function GET(request: Request) {
       return jsonOk(await BookingService.getClientDashboardData(auth.id));
     }
     const { limit, offset } = getPagination(url);
+    const scope = url.searchParams.get("scope");
+    if (scope === "photographer") {
+      if (!auth.roles.includes("PHOTOGRAPHER")) return jsonError("Photographer access is required.", 403, "FORBIDDEN");
+      return jsonOk(await BookingService.listPhotographerBookings(auth.id, limit, offset));
+    }
+    if (scope === "client") {
+      if (!auth.roles.includes("CLIENT")) return jsonError("Client access is required.", 403, "FORBIDDEN");
+      return jsonOk(await BookingService.listMyBookings(auth.id, limit, offset));
+    }
     if (auth.roles.includes("ADMIN")) return jsonOk(await BookingService.listAdminBookings(limit, offset));
     if (auth.roles.includes("PHOTOGRAPHER")) {
       const bookings = await BookingService.listPhotographerBookings(auth.id, limit, offset);

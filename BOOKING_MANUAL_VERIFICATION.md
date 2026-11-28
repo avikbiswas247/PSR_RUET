@@ -4,7 +4,7 @@ The repository has no test script or booking integration-test setup. Use this ch
 
 ## Apply the additive schema migration first
 
-Apply `migrations/0017_client_booking_preferences_and_notification_links.sql` to the application database before deploying this version. It adds client booking preferences and notification destination links to the existing tables. The migration is additive and safe to re-run. This checkout has no general migration command, and the configured PostgreSQL host was unreachable from the verification environment, so the migration has not been applied here.
+Apply `migrations/0017_client_booking_preferences_and_notification_links.sql` to each application database before deploying this version. It adds client booking preferences and notification destination links to the existing tables. The migration is additive and safe to re-run. It was applied to the configured application database during the 2026-11-29 end-to-end verification.
 
 ## 1. Confirm identity mapping and discovery
 
@@ -58,8 +58,12 @@ Record each result as passed, failed, or blocked. Include the HTTP status and re
 
 ## Verification run (2026-11-29)
 
-- Passed: `npx tsc --noEmit`, `npm run build`, and targeted ESLint on the changed application files (0 errors; image and unused-import warnings remain).
+- Passed: `npx tsc --noEmit` and `npm run build` after the booking-page deep-link fix.
+- Passed: focused ESLint over the changed application files (0 errors; 11 existing image and unused-import warnings).
+- Passed: the rebuilt booking page opened the supplied `date` and `slotId`, showed the date as available, displayed its time, and carried that selection into the booking summary.
+- Passed: database-backed end-to-end booking requests. The photographer saw the client's profile, accepted one request and rejected another; both statuses persisted, client notifications were created, and the booking conversation message persisted and notified the photographer.
+- Passed: the configured SMTP server accepted both booking request emails and returned message IDs. Inbox placement was not checked.
+- Passed: cleanup removed the temporary client, photographer profile, availability slots, bookings, messages, notifications, and test sessions. The existing photographer account's original roles were restored.
+- Passed: the required migration columns were confirmed in the configured database after applying migration `0017`.
+- Observed on `https://psr-ruet.vercel.app/`: the deployed portfolio profile still has no `Book in advance` action and `/book/{profile-id}` still reports `Photographer Not Found`. The workspace fixes have not been deployed to Vercel.
 - Failed: full `npm run lint` reports 7 errors in pre-existing admin pages and shared UI files (`app/admin/(protected)/events/page.client.tsx`, `app/admin/(protected)/exhibitions/page.client.tsx`, `components/admin/cover-image-field.tsx`, `components/admin/homepage-featured-photos-editor.tsx`, and `components/ui/empty-state.tsx`).
-- Passed: local unauthenticated `GET /api/bookings` smoke check returned HTTP `401`.
-- Blocked: a read-only PostgreSQL connectivity check was denied with `EACCES` in this environment, so the migration could not be applied and no real booking/status workflow could be created or verified.
-- Blocked: SMTP verification could not resolve the provider (`EDNS`), so delivery could not be confirmed and no test email was sent.
