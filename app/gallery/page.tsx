@@ -1,41 +1,97 @@
 "use client";
 
 import Link from "next/link";
+import { Image as ImageIcon, MoveUpRight } from "lucide-react";
 import { PageContainer } from "@/components/layout/page-container";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { useApi } from "@/lib/hooks/use-api";
 
 type GalleryPhoto = {
-  id: string; photographer_id: string; title: string | null; description: string | null;
-  image_url: string; thumbnail_url: string | null; created_at: string;
-  photographer_name: string; photographer_avatar_url: string | null;
+  id: string;
+  photographer_id: string;
+  title: string | null;
+  description: string | null;
+  image_url: string;
+  thumbnail_url: string | null;
+  created_at: string;
+  photographer_name: string;
+  photographer_avatar_url: string | null;
 };
+
+function PhotoWallSkeleton() {
+  return (
+    <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 xl:columns-4">
+      {["h-48", "h-64", "h-36", "h-72", "h-44", "h-56", "h-40", "h-64"].map((height, index) => (
+        <div key={index} className={`skeleton mb-2 break-inside-avoid rounded-xl sm:mb-3 ${height}`} />
+      ))}
+    </div>
+  );
+}
 
 export default function GalleryPage() {
   const { data, loading, error } = useApi<GalleryPhoto[]>("/api/gallery?limit=100");
   const photos = data ?? [];
+
   return (
     <PageContainer className="section-pad">
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Gallery", href: "/gallery" }]} />
-      <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-orange">PSR photography</p>
-      <h1 className="mb-4 text-[clamp(2.5rem,8vw,4rem)] font-bold leading-tight tracking-tight">Gallery</h1>
-      <p className="mb-10 max-w-2xl text-base leading-7 text-muted">A shared gallery of public work published by verified PSR photographers.</p>
-      {error && <div role="alert" className="mb-6 rounded-xl border border-orange/25 bg-orange/5 p-4 text-sm text-orange">{error}</div>}
-      {loading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1,2,3,4,5,6].map((n) => <div key={n} className="skeleton aspect-[4/3] rounded-xl" />)}</div> : photos.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {photos.map((photo) => <article key={photo.id} className="overflow-hidden rounded-2xl border line-border bg-surface">
-            <img src={photo.thumbnail_url || photo.image_url} alt={photo.title || "Photographer image"} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-            <div className="p-4">
-              <h2 className="truncate font-semibold text-text">{photo.title || "Untitled photograph"}</h2>
-              {photo.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{photo.description}</p>}
-              <Link href={`/portfolios/profile/${photo.photographer_id}`} className="mt-4 flex items-center gap-2 text-sm font-semibold text-orange hover:underline">
-                {photo.photographer_avatar_url ? <img src={photo.photographer_avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange/15 text-xs text-orange">{photo.photographer_name.slice(0, 1)}</span>}
-                {photo.photographer_name}
-              </Link>
-            </div>
-          </article>)}
+
+      <section className="mb-7 flex flex-col justify-between gap-5 border-b line-border pb-6 sm:mb-9 sm:flex-row sm:items-end">
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-orange">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange" /> The PSR photo wall
+          </p>
+          <h1 className="text-[clamp(2.4rem,7vw,4rem)] font-bold leading-[0.98] tracking-[-0.05em]">A little corner<br className="sm:hidden" /> for looking.</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">
+            Slow down and see what the PSR photography community sees.
+          </p>
         </div>
-      ) : <div className="rounded-2xl border line-border bg-surface p-10 text-center"><h2 className="text-xl font-semibold">No public photos yet</h2><p className="mt-2 text-sm text-muted">Photographer photos will appear here after they publish them.</p></div>}
+        <div className="flex shrink-0 items-center gap-2 self-start rounded-full border line-border bg-surface px-3.5 py-2 text-xs text-muted sm:self-auto">
+          <ImageIcon size={14} className="text-orange" />
+          <span>{loading ? "Loading photos" : `${photos.length} shared ${photos.length === 1 ? "photo" : "photos"}`}</span>
+        </div>
+      </section>
+
+      {error && <div role="alert" className="mb-6 rounded-xl border border-orange/25 bg-orange/5 p-4 text-sm text-orange">{error}</div>}
+
+      {loading ? <PhotoWallSkeleton /> : photos.length ? (
+        <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 xl:columns-4">
+          {photos.map((photo) => (
+            <Link
+              key={photo.id}
+              href={`/portfolios/profile/${photo.photographer_id}`}
+              aria-label={`${photo.title || "Photograph"} by ${photo.photographer_name}. View photographer profile.`}
+              className="group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-surface-2 outline-none ring-orange/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)] focus-visible:ring-2 sm:mb-3 sm:rounded-2xl"
+            >
+              <img
+                src={photo.image_url}
+                alt={photo.title || `Photo by ${photo.photographer_name}`}
+                loading="lazy"
+                decoding="async"
+                className="block h-auto w-full transition duration-700 ease-out group-hover:scale-[1.025]"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-3 pt-12 opacity-100 transition-opacity duration-300 sm:px-4 sm:pb-4 sm:pt-16 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                <div className="flex min-w-0 items-end justify-between gap-3 text-white">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold sm:text-sm">{photo.title || "Untitled photograph"}</p>
+                    <p className="mt-1 flex items-center gap-1.5 truncate text-[10px] text-white/75 sm:text-xs">
+                      {photo.photographer_avatar_url ? <img src={photo.photographer_avatar_url} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover sm:h-5 sm:w-5" /> : <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20 text-[9px] sm:h-5 sm:w-5">{photo.photographer_name.slice(0, 1)}</span>}
+                      {photo.photographer_name}
+                    </p>
+                  </div>
+                  <MoveUpRight size={15} className="mb-0.5 shrink-0 text-white/75 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed line-border bg-surface/50 px-6 py-16 text-center">
+          <ImageIcon size={26} className="mx-auto text-orange" />
+          <h2 className="mt-4 text-xl font-semibold">The wall is waiting for its first photos</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">When PSR photographers share their work, it will be collected here for everyone to enjoy.</p>
+        </div>
+      )}
     </PageContainer>
   );
 }
