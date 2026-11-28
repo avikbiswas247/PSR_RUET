@@ -124,7 +124,7 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
   const instagramUrl = safeHttpUrl(profile.instagram_url);
   const websiteUrl = safeHttpUrl(profile.website_url);
   const canBook = profile.roles.includes("PHOTOGRAPHER")
-    && profile.is_available === true
+    && profile.is_available !== false
     && !availabilityLoading
     && openSlots.length > 0;
 

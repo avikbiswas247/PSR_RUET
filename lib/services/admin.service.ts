@@ -64,7 +64,23 @@ export async function updateUserRole(input: {
   const role = await RoleRepo.getRoleByName(input.roleName);
   if (!role) throw new Error(`Role "${input.roleName}" does not exist.`);
   if (input.action === "ASSIGN") {
-    await RoleRepo.assignRole(input.userId, role.id);
+    await transaction(async (client) => {
+      await client.query(
+        "INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT (user_id, role_id) DO NOTHING",
+        [input.userId, role.id],
+      );
+
+      if (input.roleName === "PHOTOGRAPHER") {
+        await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`photographer-profile:${input.userId}`]);
+        await client.query(
+          `INSERT INTO photographer_profiles
+            (user_id, title, bio, location, instagram_url, website_url, is_available, device, photography_genre)
+           SELECT $1, NULL, NULL, NULL, NULL, NULL, TRUE, NULL, NULL
+           WHERE NOT EXISTS (SELECT 1 FROM photographer_profiles WHERE user_id = $1)`,
+          [input.userId],
+        );
+      }
+    });
   } else {
     await RoleRepo.removeRole(input.userId, role.id);
   }
