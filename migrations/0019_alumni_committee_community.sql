@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS alumni_profiles (
   user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   graduation_year SMALLINT,
   department VARCHAR(160),
-  current_role VARCHAR(160),
+  current_position VARCHAR(160),
   location VARCHAR(160),
   bio TEXT,
   interests TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],

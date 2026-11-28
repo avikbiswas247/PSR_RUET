@@ -25,7 +25,7 @@ const PROFILE_SELECT = `
     pp.photography_genre,
     ap.graduation_year,
     ap.department AS alumni_department,
-    ap.current_role AS alumni_current_role,
+    ap.current_position AS alumni_current_role,
     ap.interests AS alumni_interests,
     u.created_at,
     (SELECT COUNT(*)::int FROM photos ph WHERE ph.photographer_id = u.id AND ph.visibility = 'PUBLIC') AS photo_count,
