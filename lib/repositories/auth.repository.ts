@@ -57,6 +57,7 @@ export async function createAccount(input: {
   email: string;
   password_hash: string;
   initial_role_name?: string;
+  committee_role?: string;
 }) {
   return transaction(async (client) => {
     const inserted = await client.query(
@@ -68,17 +69,30 @@ export async function createAccount(input: {
     const user = inserted.rows[0];
     if (!user) throw new Error("User creation failed");
 
-    if (input.initial_role_name) {
-      const roleResult = await client.query(
-        "SELECT id FROM roles WHERE name = $1",
-        [input.initial_role_name],
-      );
+    const addRole = async (name: string) => {
+      const roleResult = await client.query("SELECT id FROM roles WHERE name = $1", [name]);
       const role = roleResult.rows[0];
-      if (!role) throw new Error(`Role ${input.initial_role_name} does not exist`);
+      if (!role) throw new Error(`Role ${name} does not exist`);
       await client.query(
         "INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         [user.id, role.id],
       );
+    };
+
+    if (input.initial_role_name === "COMMITTEE_MEMBER") {
+      const committeeRole = input.committee_role?.trim();
+      if (!committeeRole) throw new Error("A committee role is required.");
+      await addRole("CLIENT");
+      await addRole("COMMITTEE_PENDING");
+      await client.query(
+        "INSERT INTO committee_applications (user_id, committee_role) VALUES ($1, $2)",
+        [user.id, committeeRole],
+      );
+    } else if (input.initial_role_name) {
+      await addRole(input.initial_role_name);
+      if (input.initial_role_name === "ALUMNI") {
+        await client.query("INSERT INTO alumni_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING", [user.id]);
+      }
     }
     return user;
   });

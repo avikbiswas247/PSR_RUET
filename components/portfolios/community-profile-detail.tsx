@@ -26,6 +26,8 @@ const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Administrator",
   MEMBER: "Member",
   PHOTOGRAPHER: "Photographer",
+  ALUMNI: "Alumni",
+  COMMITTEE_MEMBER: "Committee",
 };
 
 function safeHttpUrl(value: string | null) {
@@ -176,6 +178,8 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
             </div>
 
             {profile.bio && <p className="mt-6 max-w-3xl whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{profile.bio}</p>}
+
+            {profile.roles.includes("ALUMNI") && (profile.graduation_year || profile.alumni_department || profile.alumni_current_role || profile.alumni_interests?.length) && <div className="mt-6 rounded-xl border border-orange/15 bg-orange/[0.04] p-4 sm:p-5"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange">Alumni connection</p><div className="mt-3 flex flex-wrap gap-2">{profile.graduation_year && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">Class of {profile.graduation_year}</span>}{profile.alumni_department && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">{profile.alumni_department}</span>}{profile.alumni_current_role && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">{profile.alumni_current_role}</span>}{profile.alumni_interests?.map((interest) => <span key={interest} className="rounded-full border border-orange/20 bg-orange/5 px-3 py-1.5 text-xs text-orange">{interest}</span>)}</div></div>}
 
             <div className="mt-7 grid grid-cols-2 gap-3 border-t line-border pt-5 sm:grid-cols-4 sm:gap-5">
               <div><p className="text-xl font-bold text-text">{profile.photo_count}</p><p className="mt-1 text-xs text-muted">Public photos</p></div>

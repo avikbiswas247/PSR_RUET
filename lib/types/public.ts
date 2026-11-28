@@ -43,6 +43,10 @@ export interface CommunityProfile {
   website_url: string | null;
   device: string | null;
   photography_genre: string | null;
+  graduation_year?: number | null;
+  alumni_department?: string | null;
+  alumni_current_role?: string | null;
+  alumni_interests?: string[] | null;
   created_at: string | Date;
   photo_count: number;
   portfolio_count: number;

@@ -37,6 +37,7 @@ const NAV_GROUPS = [
     label: "People",
     items: [
       { href: "/admin/users", label: "Users", icon: Users },
+      { href: "/admin/committee", label: "Committee applications", icon: UserCheck },
       { href: "/admin/membership-applications", label: "Membership Applications", icon: UserCheck },
       { href: "/admin/management", label: "Admin Management", icon: ShieldCheck },
     ],
@@ -141,7 +142,7 @@ export default function AdminLayout({
                 </h3>
                 {group.items.map((item) => {
                   const ActiveIcon = item.icon;
-                  const isActive = pathname === item.href;
+                  const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
                     <Link
                       key={item.href}

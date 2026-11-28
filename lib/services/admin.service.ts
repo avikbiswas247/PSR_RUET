@@ -52,6 +52,9 @@ export async function updateUserRole(input: {
   roleName: string;
   action: "ASSIGN" | "REVOKE";
 }) {
+  if (input.roleName === "COMMITTEE_MEMBER") {
+    throw new Error("Committee roles can only be granted by approving a committee application.");
+  }
   if (input.userId === input.authenticatedAdminId && input.roleName === "ADMIN" && input.action === "REVOKE") {
     throw new Error("You cannot remove your own administrator access.");
   }
@@ -79,6 +82,9 @@ export async function updateUserRole(input: {
            WHERE NOT EXISTS (SELECT 1 FROM photographer_profiles WHERE user_id = $1)`,
           [input.userId],
         );
+      }
+      if (input.roleName === "ALUMNI") {
+        await client.query("INSERT INTO alumni_profiles (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING", [input.userId]);
       }
     });
   } else {

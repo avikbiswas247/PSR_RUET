@@ -13,6 +13,7 @@ import { Menu, X } from "lucide-react";
 function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href === "/portfolios") return pathname.startsWith("/portfolios") || pathname.startsWith("/photographers");
+  if (["/gallery", "/alumni", "/committee"].includes(href)) return pathname === href || pathname.startsWith(`${href}/`);
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -38,6 +39,9 @@ export function SiteHeader({
         <nav className="desktop-nav" aria-label="Main navigation">
           <Link href="/" className={`nav-link ${isActivePath(pathname, "/") ? "active" : ""}`} aria-current={isActivePath(pathname, "/") ? "page" : undefined}>Home</Link>
           <Link href="/portfolios" className={`nav-link ${isActivePath(pathname, "/portfolios") ? "active" : ""}`} aria-current={isActivePath(pathname, "/portfolios") ? "page" : undefined}>Portfolios</Link>
+          <Link href="/gallery" className={`nav-link ${isActivePath(pathname, "/gallery") ? "active" : ""}`} aria-current={isActivePath(pathname, "/gallery") ? "page" : undefined}>Gallery</Link>
+          <Link href="/alumni" className={`nav-link ${isActivePath(pathname, "/alumni") ? "active" : ""}`} aria-current={isActivePath(pathname, "/alumni") ? "page" : undefined}>Alumni</Link>
+          <Link href="/committee" className={`nav-link ${isActivePath(pathname, "/committee") ? "active" : ""}`} aria-current={isActivePath(pathname, "/committee") ? "page" : undefined}>Committee</Link>
           <Link href="/events" className={`nav-link ${isActivePath(pathname, "/events") ? "active" : ""}`} aria-current={isActivePath(pathname, "/events") ? "page" : undefined}>Events</Link>
           <Link href="/exhibitions" className={`nav-link ${isActivePath(pathname, "/exhibitions") ? "active" : ""}`} aria-current={isActivePath(pathname, "/exhibitions") ? "page" : undefined}>Exhibitions</Link>
           <Link href="/membership" className={`nav-link ${isActivePath(pathname, "/membership") ? "active" : ""}`} aria-current={isActivePath(pathname, "/membership") ? "page" : undefined}>Join PSR</Link>
@@ -58,6 +62,9 @@ export function SiteHeader({
       <nav className="desktop-nav" aria-label="Main navigation">
         <Link href="/" className={`nav-link ${isActivePath(pathname, "/") ? "active" : ""}`} aria-current={isActivePath(pathname, "/") ? "page" : undefined}>Home</Link>
         <Link href="/portfolios" className={`nav-link ${isActivePath(pathname, "/portfolios") ? "active" : ""}`} aria-current={isActivePath(pathname, "/portfolios") ? "page" : undefined}>Portfolios</Link>
+        <Link href="/gallery" className={`nav-link ${isActivePath(pathname, "/gallery") ? "active" : ""}`} aria-current={isActivePath(pathname, "/gallery") ? "page" : undefined}>Gallery</Link>
+        <Link href="/alumni" className={`nav-link ${isActivePath(pathname, "/alumni") ? "active" : ""}`} aria-current={isActivePath(pathname, "/alumni") ? "page" : undefined}>Alumni</Link>
+        <Link href="/committee" className={`nav-link ${isActivePath(pathname, "/committee") ? "active" : ""}`} aria-current={isActivePath(pathname, "/committee") ? "page" : undefined}>Committee</Link>
         <Link href="/events" className={`nav-link ${isActivePath(pathname, "/events") ? "active" : ""}`} aria-current={isActivePath(pathname, "/events") ? "page" : undefined}>Events</Link>
         <Link href="/exhibitions" className={`nav-link ${isActivePath(pathname, "/exhibitions") ? "active" : ""}`} aria-current={isActivePath(pathname, "/exhibitions") ? "page" : undefined}>Exhibitions</Link>
         <Link href="/membership" className={`nav-link ${isActivePath(pathname, "/membership") ? "active" : ""}`} aria-current={isActivePath(pathname, "/membership") ? "page" : undefined}>Join PSR</Link>

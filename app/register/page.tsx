@@ -13,10 +13,12 @@ export default function RegisterPage() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const [role, setRole] = useState<"CLIENT" | "PHOTOGRAPHER">("CLIENT");
+  const [role, setRole] = useState<"CLIENT" | "PHOTOGRAPHER" | "ALUMNI" | "COMMITTEE_MEMBER">("CLIENT");
 
   const isClient = role === "CLIENT";
   const isPhotographer = role === "PHOTOGRAPHER";
+  const isAlumni = role === "ALUMNI";
+  const isCommittee = role === "COMMITTEE_MEMBER";
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,9 +28,10 @@ export default function RegisterPage() {
     const fullName = form.get("fullName") as string;
     const email = form.get("email") as string;
     const password = form.get("password") as string;
+    const committeeRole = (form.get("committeeRole") as string | null)?.trim() || "";
     try {
-      const result = await signUp(fullName, email, password, role);
-      router.push(`/verify-email?userId=${encodeURIComponent(result.userId)}&email=${encodeURIComponent(result.email)}&sent=${result.verificationEmailSent ? "1" : "0"}`);
+      const result = await signUp(fullName, email, password, role, committeeRole);
+      router.push(`/verify-email?userId=${encodeURIComponent(result.userId)}&email=${encodeURIComponent(result.email)}&sent=${result.verificationEmailSent ? "1" : "0"}${isCommittee ? "&committee=1" : ""}`);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Unable to create account.");
       setBusy(false);
@@ -64,7 +67,7 @@ export default function RegisterPage() {
                   name="role"
                   value="CLIENT"
                   checked={role === "CLIENT"}
-                  onChange={(e) => setRole(e.target.value as "CLIENT" | "PHOTOGRAPHER")}
+                  onChange={(e) => setRole(e.target.value as typeof role)}
                   className="hidden"
                 />
                 <div className="space-y-1">
@@ -78,7 +81,7 @@ export default function RegisterPage() {
                   name="role"
                   value="PHOTOGRAPHER"
                   checked={role === "PHOTOGRAPHER"}
-                  onChange={(e) => setRole(e.target.value as "CLIENT" | "PHOTOGRAPHER")}
+                  onChange={(e) => setRole(e.target.value as typeof role)}
                   className="hidden"
                 />
                 <div className="space-y-1">
@@ -86,8 +89,19 @@ export default function RegisterPage() {
                   <span className="text-xs text-gray-400">Upload photos, accept bookings</span>
                 </div>
               </label>
+              <label className={`cursor-pointer p-3 rounded-lg border transition-all text-center flex flex-col items-center justify-center ${isAlumni ? "border-orange/50 bg-orange/10 text-orange" : "border-line-border bg-transparent hover:bg-orange/5 hover:border-orange/30"}`}>
+                <input type="radio" name="role" value="ALUMNI" checked={isAlumni} onChange={(e) => setRole(e.target.value as typeof role)} className="hidden" />
+                <div className="space-y-1"><span className="text-sm font-bold text-white">Alumni</span><span className="text-xs text-gray-400">Reconnect and share your work</span></div>
+              </label>
+              <label className={`cursor-pointer p-3 rounded-lg border transition-all text-center flex flex-col items-center justify-center ${isCommittee ? "border-orange/50 bg-orange/10 text-orange" : "border-line-border bg-transparent hover:bg-orange/5 hover:border-orange/30"}`}>
+                <input type="radio" name="role" value="COMMITTEE_MEMBER" checked={isCommittee} onChange={(e) => setRole(e.target.value as typeof role)} className="hidden" />
+                <div className="space-y-1"><span className="text-sm font-bold text-white">PSR Committee</span><span className="text-xs text-gray-400">Apply for administrator approval</span></div>
+              </label>
             </div>
           </div>
+
+          {isCommittee && <Input label="Your role in the PSR committee" name="committeeRole" required maxLength={120} placeholder="For example: Events Coordinator" className="mb-6" />}
+          {isAlumni && <p className="-mt-3 text-xs leading-5 text-muted">Your account will open the Alumni space, where you can build your profile and publish photos.</p>}
 
           {notice && (
             <div className="mb-6 p-4 rounded-lg bg-orange/10 border border-orange/20 text-orange text-sm">

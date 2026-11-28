@@ -9,6 +9,8 @@ const ROLE_LABELS: Record<string, string> = {
   ADMIN: "Admin",
   MEMBER: "Member",
   PHOTOGRAPHER: "Photographer",
+  ALUMNI: "Alumni",
+  COMMITTEE_MEMBER: "Committee",
 };
 
 export function CommunityProfileCard({ profile }: { profile: CommunityProfile }) {

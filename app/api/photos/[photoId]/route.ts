@@ -1,5 +1,5 @@
 import { PhotoService } from "@/lib/services";
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { requireUser, isResponse } from "@/lib/api/guards";
 import { handleApiError, jsonOk, readJson } from "@/lib/api/http";
 
 type Context = { params: Promise<{ photoId: string }> };
@@ -8,7 +8,7 @@ type Body = { title?: string; description?: string | null; imageUrl?: string; th
 export async function PATCH(request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    if (!auth.roles.some((role) => ["PHOTOGRAPHER", "ALUMNI"].includes(role))) return jsonOk({ message: "Photographer or alumni access is required." }, 403);
     const { photoId } = await context.params;
     const body = await readJson<Body>(request);
     return jsonOk(await PhotoService.updateOwnPhoto({ photoId, authenticatedPhotographerId: auth.id, patch: body }));
@@ -18,7 +18,7 @@ export async function PATCH(request: Request, context: Context) {
 export async function DELETE(_request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    if (!auth.roles.some((role) => ["PHOTOGRAPHER", "ALUMNI"].includes(role))) return jsonOk({ message: "Photographer or alumni access is required." }, 403);
     const { photoId } = await context.params;
     return jsonOk({ deleted: await PhotoService.deleteOwnPhoto(photoId, auth.id) });
   } catch (error) { return handleApiError(error); }

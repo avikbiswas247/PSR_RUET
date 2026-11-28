@@ -46,7 +46,7 @@ type AuthContextType = {
   user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthUser | null>;
-  signUp: (fullName: string, email: string, password: string, initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER") => Promise<RegistrationResult>;
+  signUp: (fullName: string, email: string, password: string, initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER" | "ALUMNI" | "COMMITTEE_MEMBER", committeeRole?: string) => Promise<RegistrationResult>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<void>;
   authOpen: boolean;
@@ -139,13 +139,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fullName: string,
     email: string,
     password: string,
-    initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER",
+    initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER" | "ALUMNI" | "COMMITTEE_MEMBER",
+    committeeRole?: string,
   ) => {
     const response = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
-      body: JSON.stringify({ fullName, email, password, initialRole }),
+      body: JSON.stringify({ fullName, email, password, initialRole, committeeRole }),
     });
     const payload = await readPayload(response);
     if (!response.ok) throw new Error(getMessage(payload, "Registration failed."));

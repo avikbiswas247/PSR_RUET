@@ -4,6 +4,9 @@ import { usePathname } from "next/navigation";
 const navItems = [
   { href: "/", label: "Home" },
   { href: "/portfolios", label: "Portfolios" },
+  { href: "/gallery", label: "Gallery" },
+  { href: "/alumni", label: "Alumni" },
+  { href: "/committee", label: "Committee" },
   { href: "/events", label: "Events" },
   { href: "/exhibitions", label: "Exhibitions" },
   { href: "/membership", label: "Join PSR" },

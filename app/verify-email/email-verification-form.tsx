@@ -15,6 +15,7 @@ export default function EmailVerificationForm() {
   const userId = searchParams.get("userId") || "";
   const email = searchParams.get("email") || "";
   const emailWasSent = searchParams.get("sent") !== "0";
+  const committeeApplication = searchParams.get("committee") === "1";
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
@@ -84,7 +85,7 @@ export default function EmailVerificationForm() {
         <h1 className="mb-3 text-3xl font-bold tracking-tight text-text">Verify your email</h1>
         <p className="mb-7 text-sm leading-6 text-muted">
           {email ? <>Enter the six-digit code sent to <strong className="text-text">{email}</strong>.</> : "Enter the six-digit code sent to your email address."}
-          {" "}Email verification is required before you can sign in.
+          {committeeApplication ? " After verification, your committee application will wait for administrator approval." : " Email verification is required before you can sign in."}
         </p>
 
         {!userId && <div className="form-notice mb-5">This verification link is incomplete. Please create your account again.</div>}

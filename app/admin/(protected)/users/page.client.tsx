@@ -15,7 +15,7 @@ interface AdminUser {
   deleted_at: string | Date | null;
 }
 
-const roles = ["ADMIN", "PHOTOGRAPHER", "MEMBER", "CLIENT"];
+const roles = ["ADMIN", "PHOTOGRAPHER", "MEMBER", "CLIENT", "ALUMNI"];
 
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();

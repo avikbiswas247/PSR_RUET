@@ -8,12 +8,12 @@ export class AuthServiceError extends Error { constructor(message: string, publi
 const emailOf = (v: string) => v.trim().toLowerCase();
 
 /** passwordHash must be produced by Argon2id/bcrypt in the route's auth adapter. */
-export async function register(input: { fullName: string; email: string; passwordHash: string; initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER" }) {
+export async function register(input: { fullName: string; email: string; passwordHash: string; initialRole?: "CLIENT" | "MEMBER" | "PHOTOGRAPHER" | "ALUMNI" | "COMMITTEE_MEMBER"; committeeRole?: string }) {
   const fullName = input.fullName.trim(); const email = emailOf(input.email);
   if (fullName.length < 2) throw new AuthServiceError("Name must contain at least 2 characters.", "INVALID_NAME");
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new AuthServiceError("A valid email is required.", "INVALID_EMAIL");
   if (!input.passwordHash) throw new AuthServiceError("A password hash is required.", "PASSWORD_HASH_REQUIRED");
-  return AuthRepo.createAccount({ full_name: fullName, email, password_hash: input.passwordHash, initial_role_name: input.initialRole });
+  return AuthRepo.createAccount({ full_name: fullName, email, password_hash: input.passwordHash, initial_role_name: input.initialRole, committee_role: input.committeeRole });
 }
 export async function getLoginRecord(email: string) {
   if (!email.trim()) throw new AuthServiceError("Email is required.", "INVALID_EMAIL");

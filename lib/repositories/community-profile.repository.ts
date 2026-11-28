@@ -1,7 +1,7 @@
 import { many, one } from "./_shared";
 import type { CommunityProfile, CommunityProfilePhoto } from "@/lib/types/public";
 
-const PUBLIC_PROFILE_ROLES = "'ADMIN', 'MEMBER', 'PHOTOGRAPHER'";
+const PUBLIC_PROFILE_ROLES = "'ADMIN', 'MEMBER', 'PHOTOGRAPHER', 'ALUMNI', 'COMMITTEE_MEMBER'";
 
 const PROFILE_SELECT = `
   SELECT
@@ -23,6 +23,10 @@ const PROFILE_SELECT = `
     pp.website_url,
     pp.device,
     pp.photography_genre,
+    ap.graduation_year,
+    ap.department AS alumni_department,
+    ap.current_role AS alumni_current_role,
+    ap.interests AS alumni_interests,
     u.created_at,
     (SELECT COUNT(*)::int FROM photos ph WHERE ph.photographer_id = u.id AND ph.visibility = 'PUBLIC') AS photo_count,
     (SELECT COUNT(*)::int FROM portfolios po WHERE po.photographer_id = u.id AND po.is_public = TRUE) AS portfolio_count
@@ -34,6 +38,7 @@ const PROFILE_SELECT = `
     ORDER BY created_at ASC
     LIMIT 1
   ) pp ON TRUE
+  LEFT JOIN alumni_profiles ap ON ap.user_id = u.id
   WHERE u.is_active = TRUE
     AND u.deleted_at IS NULL
     AND EXISTS (
