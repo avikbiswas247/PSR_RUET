@@ -104,6 +104,17 @@ export async function reviewCommitteeApplication(input: { adminId: string; userI
       await client.query("INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [input.userId, role.rows[0].id]);
     } else {
       await client.query("DELETE FROM user_roles WHERE user_id = $1 AND role_id = $2", [input.userId, role.rows[0].id]);
+      const unassigned = await client.query<{ id: string }>(
+        "UPDATE committee_tickets SET assigned_to = NULL, updated_at = NOW() WHERE assigned_to = $1 RETURNING id",
+        [input.userId],
+      );
+      for (const ticket of unassigned.rows) {
+        await client.query(
+          `INSERT INTO committee_ticket_activity (ticket_id, actor_id, event_type, message)
+           VALUES ($1, $2, 'ASSIGNED', 'Ticket unassigned because committee access was rejected.')`,
+          [ticket.id, input.adminId],
+        );
+      }
     }
     await client.query("DELETE FROM user_roles WHERE user_id = $1 AND role_id = $2", [input.userId, pending.rows[0].id]);
     await client.query(
@@ -130,6 +141,17 @@ export async function revokeCommitteeMember(input: { adminId: string; userId: st
     const pending = await client.query<{ id: string }>("SELECT id FROM roles WHERE name = $1", ["COMMITTEE_PENDING"]);
     if (role.rows[0]) await client.query("DELETE FROM user_roles WHERE user_id = $1 AND role_id = $2", [input.userId, role.rows[0].id]);
     if (pending.rows[0]) await client.query("DELETE FROM user_roles WHERE user_id = $1 AND role_id = $2", [input.userId, pending.rows[0].id]);
+    const unassigned = await client.query<{ id: string }>(
+      "UPDATE committee_tickets SET assigned_to = NULL, updated_at = NOW() WHERE assigned_to = $1 RETURNING id",
+      [input.userId],
+    );
+    for (const ticket of unassigned.rows) {
+      await client.query(
+        `INSERT INTO committee_ticket_activity (ticket_id, actor_id, event_type, message)
+         VALUES ($1, $2, 'ASSIGNED', 'Ticket unassigned because committee access was revoked.')`,
+        [ticket.id, input.adminId],
+      );
+    }
     const result = await client.query(
       `UPDATE committee_applications SET status = 'REJECTED', reviewed_by = $2, reviewed_at = NOW(), updated_at = NOW()
        WHERE user_id = $1 AND status = 'APPROVED'`, [input.userId, input.adminId],

@@ -55,8 +55,13 @@ export function getPaginationFromSearch(
 /** Use this only inside route-handler catch blocks. Log the real error server-side. */
 export function handleApiError(error: unknown) {
   const message = error instanceof Error ? error.message : "Something went wrong.";
+  const code = error && typeof error === "object" && "code" in error && typeof error.code === "string" ? error.code : undefined;
   console.error("[API Error]", error instanceof Error ? error.stack : String(error));
 
+  if (code === "FORBIDDEN") return jsonError(message, 403, code);
+  if (code === "UNAUTHORIZED") return jsonError(message, 401, code);
+  if (code === "NOT_FOUND") return jsonError(message, 404, code);
+  if (code?.startsWith("INVALID_") || code === "EMPTY_UPDATE") return jsonError(message, 422, code);
   if (/forbidden|not allowed/i.test(message)) return jsonError(message, 403, "FORBIDDEN");
   if (/not found/i.test(message)) return jsonError(message, 404, "NOT_FOUND");
   if (/authentication|required|unauthorized/i.test(message)) return jsonError(message, 401, "UNAUTHORIZED");

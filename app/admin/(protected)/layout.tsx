@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
@@ -53,6 +53,7 @@ const NAV_GROUPS = [
     label: "Operations",
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+      { href: "/admin/tickets", label: "Committee Tickets", icon: ClipboardList },
       { href: "/admin/events", label: "Events", icon: CalendarDays },
       { href: "/admin/exhibitions", label: "Exhibitions", icon: GalleryVerticalEnd },
       { href: "/admin/participation", label: "Participation Forms", icon: ClipboardList },
@@ -74,8 +75,6 @@ const NAV_GROUPS = [
   },
 ];
 
-type NavItem = { href: string; label: string; icon: React.ElementType };
-
 export default function AdminLayout({
   children,
   isFounder,
@@ -85,11 +84,12 @@ export default function AdminLayout({
 }) {
   const { user, signOut } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
   const handleSignOut = async () => {
     await signOut();
-    window.location.href = "/";
+    router.push("/");
   };
 
   const drawerClass = sidebarOpen

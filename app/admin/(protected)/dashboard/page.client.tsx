@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
-import { Button } from "@/components/ui/button";
+import { CommitteeTicketBoard } from "@/components/committee/ticket-board";
 import Link from "next/link";
 import {
   Users,
@@ -14,7 +14,6 @@ import {
   GalleryVerticalEnd,
   Star,
   Activity,
-  LayoutDashboard,
   ChevronRight,
   Clock,
   AlertCircle,
@@ -54,22 +53,6 @@ interface StatsResponse {
   pendingBookings: number;
   publishedAwards: number;
 }
-
-const STAT_ICONS: Record<string, React.ElementType> = {
-  "Total Users": Users,
-  "Active Users": CheckCircle2,
-  "Active Members": UserCheck,
-  "Pending Applications": Clock,
-  Photographers: ImageIcon,
-  "Pending Photos": AlertCircle,
-  "Approved Photos": CheckCircle2,
-  "Published Events": CalendarDays,
-  "Upcoming Events": Clock,
-  "Published Exhibitions": GalleryVerticalEnd,
-  "Active Bookings": CalendarCheck,
-  "Pending Bookings": Clock,
-  "Published Awards": Star,
-};
 
 export default function AdminDashboardPage() {
   const { user, loading } = useAuth();
@@ -307,6 +290,19 @@ export default function AdminDashboardPage() {
             ))
           )}
         </div>
+      </section>
+
+      {/* Quick Actions */}
+      <section className="overflow-hidden rounded-sm border border-line-border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-border bg-surface-2 p-5">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Committee operations</p>
+            <h2 className="mt-1 text-lg font-bold text-text">Allocate work and monitor progress</h2>
+            <p className="mt-1 text-xs text-muted">Create and assign tickets to approved committee members from this dashboard.</p>
+          </div>
+          <Link href="/admin/tickets" className="text-xs font-bold text-orange hover:underline">Open full board →</Link>
+        </div>
+        <div className="p-4 sm:p-5"><CommitteeTicketBoard mode="admin" /></div>
       </section>
 
       {/* Quick Actions */}

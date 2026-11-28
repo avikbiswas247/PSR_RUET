@@ -12,9 +12,11 @@ type SidebarItem = { href: string; label: string; key: string; icon: string };
 export function PhotographerSidebar({
   active,
   items,
+  workspaceLabel = "Photographer",
 }: {
   active: string;
   items: SidebarItem[];
+  workspaceLabel?: string;
 }) {
   const { user, signOut } = useAuth();
   const router = useRouter();
@@ -36,10 +38,10 @@ export function PhotographerSidebar({
         </Link>
         <p className="text-xs text-muted mt-3">{user?.full_name || user?.fullName || user?.email}</p>
         <p className="text-[10px] uppercase tracking-wider text-orange font-bold mt-1">
-          Photographer
+          {workspaceLabel}
         </p>
       </div>
-      <nav className="p-4 space-y-1" aria-label="Photographer navigation">
+      <nav className="p-4 space-y-1" aria-label={`${workspaceLabel} navigation`}>
         {items.map((item) => (
           <Link
             key={item.key}
