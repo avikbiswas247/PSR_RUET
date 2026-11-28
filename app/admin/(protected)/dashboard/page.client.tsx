@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { CommitteeTicketBoard } from "@/components/committee/ticket-board";
+import { HomepageFeaturedPhotosEditor } from "@/components/admin/homepage-featured-photos-editor";
 import Link from "next/link";
 import {
   Users,
@@ -206,6 +207,9 @@ export default function AdminDashboardPage() {
           );
         })}
       </div>
+
+      {/* Homepage photo management */}
+      <HomepageFeaturedPhotosEditor />
 
       {/* Pending Actions */}
       <section className="rounded-sm border border-line-border bg-surface overflow-hidden">

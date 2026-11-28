@@ -129,7 +129,15 @@ export default function BookPhotographerPage({
           const draft = JSON.parse(saved) as { version?: number; userId?: string | null; formData?: Partial<typeof formData>; selectedSlot?: AvailabilitySlot | null; selectedDate?: string | null };
           if (draft.version !== 1 || draft.userId !== draftOwnerId || !draft.formData || typeof draft.formData !== "object") throw new Error("Outdated booking draft");
           const stringField = (value: unknown) => typeof value === "string" ? value : "";
-          const restoredDate = draft.selectedDate ?? undefined;
+          const restoredSlot = draft.selectedSlot && typeof draft.selectedSlot.id === "string"
+            ? draft.selectedSlot
+            : null;
+          const restoredSlotDate = restoredSlot ? isoDate(restoredSlot.available_date) : undefined;
+          const restoredDate = typeof draft.selectedDate === "string" && isValidDate(draft.selectedDate)
+            ? draft.selectedDate
+            : isValidDate(restoredSlotDate)
+              ? restoredSlotDate
+              : undefined;
           setFormData({
             title: stringField(draft.formData.title),
             description: stringField(draft.formData.description),
@@ -138,7 +146,9 @@ export default function BookPhotographerPage({
             customPhotographyDescription: stringField(draft.formData.customPhotographyDescription),
             budget: stringField(draft.formData.budget),
           });
-          if (!requestedSlotId && draft.selectedSlot && typeof draft.selectedSlot.id === "string") setSelectedSlot(draft.selectedSlot);
+          if (!requestedSlotId && restoredSlot && restoredDate) {
+            setSelectedSlot({ ...restoredSlot, available_date: restoredDate });
+          }
           if (!requestedSlotId && isValidDate(restoredDate)) {
             setSelectedDate(restoredDate);
             setCalendarMonth(restoredDate.slice(0, 7));
@@ -194,7 +204,7 @@ export default function BookPhotographerPage({
           : null;
         if (!matchingSlot) throw new Error("This availability slot is no longer open. Please choose another time.");
         setSelectedDate(requestedDate);
-        setSelectedSlot(matchingSlot);
+        setSelectedSlot({ ...matchingSlot, available_date: requestedDate });
         setNotice("");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -274,8 +284,9 @@ export default function BookPhotographerPage({
   };
 
   const selectSlot = (slot: AvailabilitySlot) => {
-    setSelectedSlot(slot);
-    setSelectedDate(slot.available_date);
+    const date = isoDate(slot.available_date);
+    setSelectedSlot({ ...slot, available_date: date });
+    setSelectedDate(date);
   };
 
   const formatTime = (time: string) => {
