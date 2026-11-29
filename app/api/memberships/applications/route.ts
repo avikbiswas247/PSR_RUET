@@ -2,7 +2,7 @@ import { MembershipService } from "@/lib/services";
 import { requireUser, isResponse } from "@/lib/api/guards";
 import { handleApiError, jsonOk, readJson } from "@/lib/api/http";
 
-type Body = { fullName?: string; email?: string; phone?: string | null; department?: string | null; academicYear?: string | null; motivation?: string | null };
+type Body = { fullName?: string; email?: string; phone?: string | null; department?: string | null; academicYear?: string | null; motivation?: string | null; transactionNumber?: string | null };
 
 export async function POST(request: Request) {
   try {
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
       authenticatedUserId: isResponse(auth) ? null : auth.id,
       fullName: body.fullName, email: body.email, phone: body.phone,
       department: body.department, academicYear: body.academicYear, motivation: body.motivation,
+      transactionNumber: body.transactionNumber,
     });
     return jsonOk(application, 201);
   } catch (error) { return handleApiError(error); }

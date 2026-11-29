@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/brand-logo";
-import { FormEvent, useCallback, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/input";
@@ -12,6 +12,24 @@ export default function MembershipPage() {
   const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [payment, setPayment] = useState({ joiningFee: 0, bkashNumber: "" });
+  const [paymentLoading, setPaymentLoading] = useState(true);
+  const [paymentError, setPaymentError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/memberships/payment-settings", { cache: "no-store" })
+      .then(async (response) => {
+        const json = await response.json();
+        if (!response.ok) throw new Error(json.error?.message || json.message || "Unable to load membership payment details.");
+        if (active) setPayment(json.data);
+      })
+      .catch((error: unknown) => {
+        if (active) setPaymentError(error instanceof Error ? error.message : "Unable to load membership payment details.");
+      })
+      .finally(() => { if (active) setPaymentLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   const submitMembership = useCallback(
     async (e: FormEvent<HTMLFormElement>) => {
@@ -27,8 +45,8 @@ export default function MembershipPage() {
           body: JSON.stringify(payload),
         });
         const j = await r.json();
-        if (!r.ok) throw new Error(j.message || j.error?.message || "Application could not be submitted.");
-        setNotice("Your application has been received. We&rsquo;ll be in touch soon.");
+        if (!r.ok) throw new Error(j.error?.message || j.data?.message || j.message || "Application could not be submitted.");
+        setNotice("Your application has been received. We’ll be in touch soon.");
         (e.target as HTMLFormElement).reset();
       } catch (err) {
         setNotice(err instanceof Error ? err.message : "Please try again.");
@@ -95,6 +113,14 @@ export default function MembershipPage() {
               <Input label="Department" name="department" placeholder="Your department" className="mb-0" />
               <Input label="Academic year" name="academicYear" placeholder="e.g. 2024&ndash;25" className="mb-0" />
             </div>
+            {paymentLoading ? <p className="mb-6 rounded-lg border border-line-border bg-[#111110] p-4 text-sm text-gray-400">Loading membership payment details…</p> : payment.joiningFee > 0 || payment.bkashNumber ? <div className="mb-6 space-y-4 rounded-lg border border-orange/25 bg-orange/5 p-4 text-left">
+              <div>
+                <h3 className="font-semibold text-white">Membership payment</h3>
+                {payment.joiningFee > 0 && <p className="mt-2 text-sm text-gray-300">Joining fee: <strong className="text-orange">৳{Number(payment.joiningFee).toLocaleString("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</strong></p>}
+                {payment.bkashNumber && <p className="mt-1 text-sm text-gray-300">Send payment to bKash: <strong className="text-white">{payment.bkashNumber}</strong></p>}
+              </div>
+              {payment.joiningFee > 0 && <Input label="bKash transaction number" name="transactionNumber" required placeholder="Enter the transaction ID after payment" className="mb-0" />}
+            </div> : <p className="mb-6 rounded-lg border border-line-border bg-[#111110] p-4 text-sm text-gray-400">{paymentError || "No joining fee is currently set."}</p>}
             <Textarea
               label="Why would you like to join? (optional)"
               name="motivation"
@@ -113,7 +139,7 @@ export default function MembershipPage() {
               type="submit"
               variant="primary"
               className="button-gradient w-full py-4 text-lg font-bold tracking-wider"
-              disabled={busy}
+              disabled={busy || paymentLoading || Boolean(paymentError)}
             >
               {busy ? "Sending&hellip;" : "Submit application"}
             </Button>
