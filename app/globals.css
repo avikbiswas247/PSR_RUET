@@ -1513,6 +1513,24 @@ p {
 }
 
 @media (max-width: 780px) {
+  .site-footer {
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 26px 7%;
+    text-align: center;
+  }
+
+  .site-footer .wordmark {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .site-footer > span {
+    text-align: center;
+  }
+
   .site-header {
     height: 72px;
     padding: 0 5%;
