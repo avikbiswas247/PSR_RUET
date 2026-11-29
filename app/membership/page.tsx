@@ -42,9 +42,8 @@ export default function MembershipPage() {
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden">
       <div className="absolute inset-0 z-0">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/90" />
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1516035069371-29a1b2440316?auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_50%_0%,rgba(255,116,23,0.15),transparent)]" />
+        <div className="absolute inset-0 bg-[#090909]/65" />
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen max-w-full mx-auto px-6 py-12">

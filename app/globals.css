@@ -55,7 +55,7 @@
 }
 
 :root[data-theme="light"] .site-header {
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+  background: var(--color-bg);
   border-bottom-color: var(--color-line);
 }
 
@@ -246,10 +246,8 @@ a {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  transition: background 0.3s, box-shadow 0.3s;
+  background: var(--color-bg);
+  transition: box-shadow 0.3s;
 }
 
 .site-header.scrolled {
@@ -309,8 +307,10 @@ a {
 
 .desktop-nav {
   display: flex;
-  gap: 40px;
-  margin-left: 72px;
+  flex: 1;
+  justify-content: center;
+  gap: clamp(14px, 1.8vw, 24px);
+  margin: 0 22px;
 }
 
 .nav-link,
@@ -1460,8 +1460,8 @@ p {
 
 @media (max-width: 1040px) {
   .desktop-nav {
-    gap: 22px;
-    margin-left: 28px;
+    gap: 14px;
+    margin: 0 14px;
   }
   .hero {
     padding-left: 8%;
@@ -2590,7 +2590,7 @@ p {
   grid-template-columns: 1fr 0.38fr;
   align-items: stretch;
   gap: 6%;
-  background: radial-gradient(ellipse at 68% 72%, rgba(255, 116, 23, 0.08), transparent 45%);
+  background: var(--color-bg);
 }
 
 .home-join .home-section-label {
@@ -2627,9 +2627,7 @@ p {
   border: 1px solid var(--color-line);
   padding: 20px;
   color: var(--color-muted);
-  background:
-    linear-gradient(145deg, transparent 46%, color-mix(in srgb, var(--color-orange) 8%, transparent)),
-    var(--color-surface);
+  background: var(--color-surface);
 }
 
 .home-join-note span:first-child {
