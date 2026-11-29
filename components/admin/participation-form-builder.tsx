@@ -6,7 +6,7 @@ import { Plus, Trash2, X } from "lucide-react";
 type FormKind = "event" | "exhibition";
 type Target = { id: string; title: string | null; slug: string };
 type FormField = { id: string; label: string; type: "text" | "textarea" | "number" | "select" | "email" | "tel"; required: boolean; options?: string[] };
-type SavedForm = { fields: FormField[]; is_paid: boolean; bkash_numbers: string[]; enabled: boolean; image_submissions_enabled: boolean; video_submissions_enabled: boolean };
+type SavedForm = { fields: FormField[]; is_paid: boolean; fee_amount?: number | string; bkash_numbers: string[]; enabled: boolean; image_submissions_enabled: boolean; video_submissions_enabled: boolean };
 const input = "w-full rounded-md border border-line-border bg-[#171717] px-3 py-2.5 text-sm text-text placeholder:text-muted focus:border-orange focus:outline-none";
 async function api(url: string, method = "GET", body?: unknown) { const response = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined }); const json = await response.json(); if (!response.ok) throw new Error(json.error?.message || json.message || json.data?.message || "Request failed"); return json.data; }
 const newField = (): FormField => ({ id: crypto.randomUUID(), label: "New question", type: "text", required: false });
@@ -16,6 +16,7 @@ export function ParticipationFormBuilder({ kind, onClose }: { kind: FormKind; on
   const [targetId, setTargetId] = React.useState("");
   const [fields, setFields] = React.useState<FormField[]>([]);
   const [paid, setPaid] = React.useState(false);
+  const [feeAmount, setFeeAmount] = React.useState("");
   const [bkash, setBkash] = React.useState("");
   const [enabled, setEnabled] = React.useState(true);
   const [imageSubmissions, setImageSubmissions] = React.useState(true);
@@ -28,10 +29,10 @@ export function ParticipationFormBuilder({ kind, onClose }: { kind: FormKind; on
 
   async function chooseTarget(id: string) {
     setTargetId(id); setSaved(false); setError("");
-    if (!id) { setFields([]); setPaid(false); setBkash(""); setEnabled(true); setImageSubmissions(true); setVideoSubmissions(true); return; }
+    if (!id) { setFields([]); setPaid(false); setFeeAmount(""); setBkash(""); setEnabled(true); setImageSubmissions(true); setVideoSubmissions(true); return; }
     try {
       const existing = await api(`/api/admin/participation/forms?type=${kind}&targetId=${id}`) as SavedForm | null;
-      setFields(existing?.fields ?? []); setPaid(existing?.is_paid ?? false); setBkash(existing?.bkash_numbers?.join(", ") ?? ""); setEnabled(existing?.enabled ?? true); setImageSubmissions(existing?.image_submissions_enabled ?? true); setVideoSubmissions(existing?.video_submissions_enabled ?? true);
+      setFields(existing?.fields ?? []); setPaid(existing?.is_paid ?? false); setFeeAmount(existing?.fee_amount == null ? "" : String(existing.fee_amount)); setBkash(existing?.bkash_numbers?.join(", ") ?? ""); setEnabled(existing?.enabled ?? true); setImageSubmissions(existing?.image_submissions_enabled ?? true); setVideoSubmissions(existing?.video_submissions_enabled ?? true);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load the registration form."); }
   }
 
@@ -39,9 +40,10 @@ export function ParticipationFormBuilder({ kind, onClose }: { kind: FormKind; on
   async function save() {
     if (!targetId) { setError("Choose an event or exhibition first."); return; }
     if (paid && !bkash.trim()) { setError("Enter the bKash number participants should pay."); return; }
+    if (paid && (!Number.isFinite(Number(feeAmount)) || Number(feeAmount) <= 0)) { setError("Enter a registration amount greater than zero."); return; }
     setBusy(true); setError("");
     try {
-      await api("/api/admin/participation/forms", "POST", { type: kind, targetId, fields, isPaid: paid, bkashNumbers: paid ? bkash.split(",").map(value => value.trim()).filter(Boolean) : [], enabled, imageSubmissionsEnabled: imageSubmissions, videoSubmissionsEnabled: videoSubmissions });
+      await api("/api/admin/participation/forms", "POST", { type: kind, targetId, fields, isPaid: paid, feeAmount: paid ? Number(feeAmount) : 0, bkashNumbers: paid ? bkash.split(",").map(value => value.trim()).filter(Boolean) : [], enabled, imageSubmissionsEnabled: imageSubmissions, videoSubmissionsEnabled: videoSubmissions });
       setSaved(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to save registration form."); }
     finally { setBusy(false); }
@@ -66,11 +68,14 @@ export function ParticipationFormBuilder({ kind, onClose }: { kind: FormKind; on
       </div>
       <div className="grid gap-4 rounded-lg border border-line-border p-4 md:grid-cols-2">
         <div><h3 className="font-semibold">Registration fee</h3><div className="mt-2 flex gap-2"><button type="button" onClick={() => setPaid(false)} aria-pressed={!paid} className={`rounded-md px-4 py-2 text-sm font-semibold ${!paid ? "bg-orange text-black" : "bg-surface-2 text-muted"}`}>Unpaid</button><button type="button" onClick={() => setPaid(true)} aria-pressed={paid} className={`rounded-md px-4 py-2 text-sm font-semibold ${paid ? "bg-orange text-black" : "bg-surface-2 text-muted"}`}>Paid</button></div></div>
-        {paid && <label className="text-xs text-muted">bKash number for payment<input required type="tel" className={`${input} mt-1`} placeholder="01XXXXXXXXX" value={bkash} onChange={e => setBkash(e.target.value)}/></label>}
+        {paid && <>
+          <label className="text-xs text-muted">Registration amount (BDT)<input required type="number" min="0.01" step="0.01" className={`${input} mt-1`} placeholder="e.g. 500" value={feeAmount} onChange={e => setFeeAmount(e.target.value)}/></label>
+          <label className="text-xs text-muted">bKash number for payment<input required type="tel" className={`${input} mt-1`} placeholder="01XXXXXXXXX" value={bkash} onChange={e => setBkash(e.target.value)}/></label>
+        </>}
       </div>
       <div className="grid gap-3 rounded-lg border border-line-border p-4 sm:grid-cols-2">
-        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 accent-orange" checked={imageSubmissions} onChange={e => setImageSubmissions(e.target.checked)}/><span><strong>Allow image submissions</strong><span className="mt-1 block text-xs text-muted">Participants can add image links. Turn this off to remove that option from their form.</span></span></label>
-        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 accent-orange" checked={videoSubmissions} onChange={e => setVideoSubmissions(e.target.checked)}/><span><strong>Allow video submissions</strong><span className="mt-1 block text-xs text-muted">Participants can add links to their video work.</span></span></label>
+        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 accent-orange" checked={imageSubmissions} onChange={e => setImageSubmissions(e.target.checked)}/><span><strong>Allow image submissions</strong><span className="mt-1 block text-xs text-muted">Participants can upload and preview photos in the form.</span></span></label>
+        <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 accent-orange" checked={videoSubmissions} onChange={e => setVideoSubmissions(e.target.checked)}/><span><strong>Allow video submissions</strong><span className="mt-1 block text-xs text-muted">Participants can upload and preview video files in the form.</span></span></label>
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 accent-orange" checked={enabled} onChange={e => setEnabled(e.target.checked)}/><span><strong>Accepting responses</strong><span className="mt-1 block text-xs text-muted">The form is available to participants while enabled.</span></span></label>
       </div>
       {saved && <p className="break-all rounded-md bg-surface-2 p-3 text-sm">Public form: <a className="text-orange underline" href={`/participate/${kind}/${targetId}`} target="_blank" rel="noreferrer">{typeof window === "undefined" ? "" : window.location.origin}/participate/{kind}/{targetId}</a></p>}

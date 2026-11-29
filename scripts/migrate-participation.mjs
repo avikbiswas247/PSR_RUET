@@ -18,6 +18,7 @@ const migrations = [
   "0013_create_participation_forms.sql",
   "0014_add_participation_image_toggle.sql",
   "0015_add_participation_video_submissions.sql",
+  "0016_add_participation_fee_amount.sql",
 ];
 const pool = new pg.Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 });
 

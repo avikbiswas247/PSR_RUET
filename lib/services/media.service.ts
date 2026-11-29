@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import * as MediaRepo from "@/lib/repositories/media-asset.repository";
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
@@ -10,9 +10,58 @@ function getConfig(): CloudinaryConfig {
   if (!cloudName || !apiKey || !apiSecret) throw new Error("Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.");
   return { cloudName, apiKey, apiSecret };
 }
+function getPublicCloudName() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  if (!cloudName) throw new Error("Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME.");
+  return cloudName;
+}
 function sign(params: Record<string, string>, secret: string) {
   const canonical = Object.keys(params).sort().map(k => `${k}=${params[k]}`).join("&");
   return createHash("sha1").update(canonical + secret).digest("hex");
+}
+
+export type ParticipationMediaType = "image" | "video";
+
+export function createParticipationUploadSignature(mediaType: ParticipationMediaType) {
+  const config = getConfig();
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const folder = "psru/participation";
+  const publicId = randomUUID();
+  const allowedFormats = mediaType === "image" ? "jpg,jpeg,png,webp,gif,avif" : "mp4,mov,webm,m4v";
+  const signedParams = { allowed_formats: allowedFormats, folder, overwrite: "false", public_id: publicId, timestamp };
+
+  return {
+    cloudName: config.cloudName,
+    apiKey: config.apiKey,
+    timestamp,
+    signature: sign(signedParams, config.apiSecret),
+    folder,
+    publicId,
+    overwrite: "false",
+    allowedFormats,
+  };
+}
+
+export function isCloudinaryDeliveryUrl(value: unknown) {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    const cloudName = getPublicCloudName();
+    return url.protocol === "https:" && url.hostname === "res.cloudinary.com" && url.pathname.startsWith(`/${cloudName}/`);
+  } catch {
+    return false;
+  }
+}
+
+export function isCloudinaryParticipationUrl(value: unknown, mediaType: ParticipationMediaType) {
+  if (typeof value !== "string" || !isCloudinaryDeliveryUrl(value)) return false;
+  try {
+    const url = new URL(value);
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    return Boolean(cloudName && url.pathname.startsWith(`/${cloudName}/${mediaType}/upload/`));
+  } catch {
+    return false;
+  }
 }
 export function isCloudinaryImageUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
