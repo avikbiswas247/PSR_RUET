@@ -617,7 +617,7 @@ export default function BookPhotographerPage({
           {/* Right column: Time slots + Booking form */}
           <div className="lg:col-span-5 space-y-8">
             {/* Time slots */}
-            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:sticky lg:top-24 lg:self-start lg:p-8">
+            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:p-8">
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[18px] font-bold text-white">Choose a Time</h2>
                 {selectedDate && (
