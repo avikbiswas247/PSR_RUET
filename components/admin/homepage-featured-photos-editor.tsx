@@ -4,30 +4,42 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useApi } from "@/lib/hooks/use-api";
 import {
-  DEFAULT_HOMEPAGE_FEATURED_PHOTOS,
-  parseHomepageFeaturedPhotos,
+  DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT,
+  parseHomepagePhotographyContent,
   type HomepageFeaturedPhoto,
+  type HomepageImageFocus,
+  type HomepagePhotographyContent,
 } from "@/lib/homepage-featured-photos";
 
 const inputClass = "w-full rounded-md border border-line-border bg-bg px-3 py-2.5 text-sm text-text placeholder:text-muted focus:border-orange focus:outline-none";
+const focusOptions: { value: HomepageImageFocus; label: string }[] = [
+  { value: "center", label: "Center" },
+  { value: "top", label: "Top" },
+  { value: "bottom", label: "Bottom" },
+  { value: "left", label: "Left" },
+  { value: "right", label: "Right" },
+];
 
 export function HomepageFeaturedPhotosEditor() {
-  const { data, loading, error } = useApi<HomepageFeaturedPhoto[] | null>("/api/homepage/featured-photos");
-  const [photos, setPhotos] = useState<HomepageFeaturedPhoto[]>(DEFAULT_HOMEPAGE_FEATURED_PHOTOS);
+  const { data, loading, error } = useApi<HomepagePhotographyContent | null>("/api/homepage/featured-photos");
+  const [content, setContent] = useState<HomepagePhotographyContent>(DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
-  const editingDisabled = loading || busy || uploadingIndex !== null;
+  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
+  const editingDisabled = loading || busy || uploadingTarget !== null;
 
   useEffect(() => {
-    if (data) setPhotos(data);
+    if (data) setContent(data);
   }, [data]);
 
   const updatePhoto = (index: number, patch: Partial<HomepageFeaturedPhoto>) => {
-    setPhotos((current) => current.map((photo, photoIndex) => photoIndex === index ? { ...photo, ...patch } : photo));
+    setContent((current) => ({
+      ...current,
+      photos: current.photos.map((photo, photoIndex) => photoIndex === index ? { ...photo, ...patch } : photo),
+    }));
   };
 
-  const uploadPhoto = async (index: number, file: File) => {
+  const uploadImage = async (target: "hero" | number, file: File) => {
     if (file.size > 10 * 1024 * 1024) {
       setNotice("Choose an image smaller than 10 MB.");
       return;
@@ -37,7 +49,8 @@ export function HomepageFeaturedPhotosEditor() {
       return;
     }
 
-    setUploadingIndex(index);
+    const targetKey = target === "hero" ? "hero" : `photo-${target}`;
+    setUploadingTarget(targetKey);
     setNotice("");
     try {
       const formData = new FormData();
@@ -48,19 +61,21 @@ export function HomepageFeaturedPhotosEditor() {
       if (!response.ok || typeof url !== "string") {
         throw new Error(payload?.error?.message || payload?.message || "Image upload failed.");
       }
-      updatePhoto(index, { image: url });
-      setNotice(`Image uploaded for frame ${index + 1}. Save the homepage frames to publish it.`);
+
+      if (target === "hero") setContent((current) => ({ ...current, heroImage: url }));
+      else updatePhoto(target, { image: url });
+      setNotice(`${target === "hero" ? "Cover photo" : `Frame ${target + 1}`} uploaded. Save to publish it on the homepage.`);
     } catch (uploadError) {
       setNotice(uploadError instanceof Error ? uploadError.message : "Image upload failed.");
     } finally {
-      setUploadingIndex(null);
+      setUploadingTarget(null);
     }
   };
 
-  const savePhotos = async () => {
-    const validated = parseHomepageFeaturedPhotos(photos);
+  const saveContent = async () => {
+    const validated = parseHomepagePhotographyContent(content);
     if (!validated) {
-      setNotice("Each frame needs a title, category, and valid HTTPS or site image URL.");
+      setNotice("Add a valid cover photo and complete all four photo frames before saving.");
       return;
     }
 
@@ -70,63 +85,106 @@ export function HomepageFeaturedPhotosEditor() {
       const response = await fetch("/api/admin/homepage/featured-photos", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photos: validated }),
+        body: JSON.stringify({ content: validated }),
       });
       const payload = await response.json();
       if (!response.ok) {
-        throw new Error(payload?.error?.message || payload?.message || "Unable to save homepage frames.");
+        throw new Error(payload?.error?.message || payload?.message || "Unable to save homepage photography.");
       }
-      setPhotos(validated);
-      setNotice("Homepage frames saved. The public homepage will now show these photos.");
+      setContent(validated);
+      setNotice("Homepage photographs saved and published.");
     } catch (saveError) {
-      setNotice(saveError instanceof Error ? saveError.message : "Unable to save homepage frames.");
+      setNotice(saveError instanceof Error ? saveError.message : "Unable to save homepage photography.");
     } finally {
       setBusy(false);
     }
   };
 
+  const uploadControl = (target: "hero" | number, label: string) => {
+    const targetKey = target === "hero" ? "hero" : `photo-${target}`;
+    const inputId = `homepage-photo-upload-${targetKey}`;
+    return (
+      <label htmlFor={inputId} className="inline-flex cursor-pointer items-center rounded-md border border-line-border px-3 py-2 text-xs font-semibold text-text transition hover:border-orange hover:text-orange has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+        {uploadingTarget === targetKey ? "Uploading…" : label}
+        <input
+          id={inputId}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+          className="sr-only"
+          disabled={editingDisabled}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void uploadImage(target, file);
+          }}
+        />
+      </label>
+    );
+  };
+
+  const focusControl = (label: string, value: HomepageImageFocus, onChange: (focus: HomepageImageFocus) => void) => (
+    <label className="grid gap-1.5 text-xs font-semibold text-muted">
+      Keep subject in view
+      <select aria-label={`${label} image focus`} className={inputClass} value={value} disabled={editingDisabled} onChange={(event) => onChange(event.currentTarget.value as HomepageImageFocus)}>
+        {focusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  );
+
   return (
     <section className="space-y-5 rounded-xl border border-line-border bg-surface p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Homepage content</p>
-          <h2 className="text-xl font-bold tracking-tight">Every frame, a point of view</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Choose the four photos shown on the homepage. Upload a new image or paste an HTTPS image URL, then save your changes.</p>
+          <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Homepage photography</p>
+          <h2 className="text-xl font-bold tracking-tight">Set the society’s visual tone</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted">Manage the cover and all four member photographs. Fixed crops preserve the page composition; use image focus to keep each subject in frame.</p>
         </div>
-        <Button type="button" variant="primary" onClick={() => void savePhotos()} disabled={loading || busy || uploadingIndex !== null}>
-          {busy ? "Saving…" : "Save homepage frames"}
+        <Button type="button" variant="primary" onClick={() => void saveContent()} disabled={editingDisabled}>
+          {busy ? "Saving…" : "Publish homepage photos"}
         </Button>
       </div>
 
       {notice && <p className="rounded-lg border border-line-border bg-surface-2 px-4 py-3 text-sm text-text" role="status">{notice}</p>}
-      {error && <p className="rounded-lg border border-orange/20 bg-orange/5 px-4 py-3 text-sm text-orange">Could not load saved homepage frames: {error}</p>}
+      {error && <p className="rounded-lg border border-orange/20 bg-orange/5 px-4 py-3 text-sm text-orange">Could not load saved homepage photos: {error}</p>}
+
+      <article className="grid min-w-0 gap-4 rounded-lg border border-line-border bg-bg p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
+        <div className="min-w-0">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Cover photograph</h3>
+            <span className="text-[10px] uppercase tracking-wider text-muted">Wide editorial crop</span>
+          </div>
+          <div className="relative aspect-[16/7] overflow-hidden rounded-md border border-line-border bg-surface-2">
+            <img src={content.heroImage} alt="Homepage cover preview" className="h-full w-full object-cover" style={{ objectPosition: content.heroFocus }} />
+            <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Homepage cover</span>
+          </div>
+          <div className="mt-3">{uploadControl("hero", "Upload cover photo")}</div>
+        </div>
+        <div className="grid content-start gap-3">
+          <label className="grid gap-1.5 text-xs font-semibold text-muted">
+            Cover image URL
+              <input className={inputClass} value={content.heroImage} disabled={editingDisabled} onChange={(event) => {
+                const heroImage = event.currentTarget.value;
+                setContent((current) => ({ ...current, heroImage }));
+              }} placeholder="HTTPS image URL or /images/photo.jpg" />
+          </label>
+          {focusControl("Cover", content.heroFocus, (heroFocus) => setContent((current) => ({ ...current, heroFocus })))}
+          <p className="text-xs leading-5 text-muted">Choose a strong landscape image. The fixed full-width cover crop, dark overlay, and restrained orange accents keep the headline readable.</p>
+        </div>
+      </article>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        {photos.map((photo, index) => (
+        {content.photos.map((photo, index) => (
           <article key={index} className="grid min-w-0 gap-4 rounded-lg border border-line-border bg-bg p-4 sm:grid-cols-[minmax(180px,0.8fr)_minmax(0,1.2fr)]">
             <div className="min-w-0">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">Frame {String(index + 1).padStart(2, "0")}</h3>
-                <span className="text-[10px] uppercase tracking-wider text-muted">{index === 0 ? "Tall" : index === 3 ? "Wide" : "Square"} position</span>
+                <span className="text-[10px] uppercase tracking-wider text-muted">{index === 0 ? "Tall" : index === 3 ? "Wide" : "Landscape"} position</span>
               </div>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-line-border bg-surface-2">
-                <img src={photo.image} alt={`${photo.title} preview`} className="h-full w-full object-cover" />
-                <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Preview</span>
+              <div className={`relative overflow-hidden rounded-md border border-line-border bg-surface-2 ${index === 0 ? "aspect-[4/5]" : index === 3 ? "aspect-[2/1]" : "aspect-[4/3]"}`}>
+                <img src={photo.image} alt={`${photo.title} homepage preview`} className="h-full w-full object-cover" style={{ objectPosition: photo.focus }} />
+                <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Homepage crop</span>
               </div>
-              <label className="mt-3 inline-flex cursor-pointer items-center rounded-md border border-line-border px-3 py-2 text-xs font-semibold text-text transition hover:border-orange hover:text-orange">
-                {uploadingIndex === index ? "Uploading…" : "Upload replacement"}
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-                  className="sr-only"
-                  disabled={editingDisabled}
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = "";
-                    if (file) void uploadPhoto(index, file);
-                  }}
-                />
-              </label>
+              <div className="mt-3">{uploadControl(index, "Upload photo")}</div>
             </div>
 
             <div className="grid content-start gap-3">
@@ -142,6 +200,7 @@ export function HomepageFeaturedPhotosEditor() {
                 Image URL
                 <input className={inputClass} value={photo.image} disabled={editingDisabled} onChange={(event) => updatePhoto(index, { image: event.currentTarget.value })} placeholder="HTTPS image URL or /images/photo.jpg" />
               </label>
+              {focusControl(`Frame ${index + 1}`, photo.focus, (focus) => updatePhoto(index, { focus }))}
             </div>
           </article>
         ))}
