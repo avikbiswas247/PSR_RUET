@@ -23,12 +23,6 @@ export default function PortfoliosPage() {
           { label: "Portfolios", href: "/portfolios" },
         ]}
       />
-      <h1 className="mb-3 break-words text-[clamp(2.25rem,5vw,3.25rem)] font-bold leading-tight tracking-tight">
-        Portfolios
-      </h1>
-      <p className="mb-9 max-w-[640px] text-base text-muted sm:text-lg">
-        Meet the photographers, members, alumni, and committee behind PSR.
-      </p>
       <section>
         {profilesError && (
           <div role="alert" className="mb-6 rounded-xl border border-orange/25 bg-orange/5 p-4 text-sm text-orange-deep">
