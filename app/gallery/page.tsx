@@ -23,9 +23,9 @@ type GalleryPhoto = {
 
 function PhotoWallSkeleton() {
   return (
-    <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 xl:columns-4">
+    <div className="columns-1 gap-3 min-[420px]:columns-2 sm:gap-4 md:columns-3 xl:columns-4 xl:gap-5">
       {["h-48", "h-64", "h-36", "h-72", "h-44", "h-56", "h-40", "h-64"].map((height, index) => (
-        <div key={index} className={`skeleton mb-2 break-inside-avoid rounded-xl sm:mb-3 ${height}`} />
+        <div key={index} className={`skeleton mb-3 break-inside-avoid rounded-xl sm:mb-4 xl:mb-5 ${height}`} />
       ))}
     </div>
   );
@@ -58,7 +58,7 @@ export default function GalleryPage() {
       {error && <div role="alert" className="mb-6 rounded-xl border border-orange/25 bg-orange/5 p-4 text-sm text-orange">{error}</div>}
 
       {loading ? <PhotoWallSkeleton /> : photos.length ? (
-        <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 xl:columns-4">
+        <div className="columns-1 gap-3 min-[420px]:columns-2 sm:gap-4 md:columns-3 xl:columns-4 xl:gap-5">
           {photos.map((photo) => {
             const card = (
               <>
@@ -69,7 +69,7 @@ export default function GalleryPage() {
                   decoding="async"
                   className="block h-auto w-full transition duration-700 ease-out group-hover:scale-[1.025]"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-3 pt-12 opacity-100 transition-opacity duration-300 sm:px-4 sm:pb-4 sm:pt-16 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                <div className="gallery-photo-overlay absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-3 pt-12 transition-opacity duration-300 sm:px-4 sm:pb-4 sm:pt-16">
                   <div className="flex min-w-0 items-end justify-between gap-3 text-white">
                     <div className="min-w-0">
                       {photo.source !== "PHOTOGRAPHER" && (
@@ -89,7 +89,7 @@ export default function GalleryPage() {
                 </div>
               </>
             );
-            const className = "group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-surface-2 outline-none ring-orange/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)] focus-visible:ring-2 sm:mb-3 sm:rounded-2xl";
+            const className = "group relative mb-3 block break-inside-avoid overflow-hidden rounded-xl bg-surface-2 outline-none ring-orange/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)] focus-visible:ring-2 sm:mb-4 sm:rounded-2xl xl:mb-5";
 
             return photo.photographer_id ? (
               <Link

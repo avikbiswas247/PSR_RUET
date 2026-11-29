@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: Context) {
 export async function POST(request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "ALUMNI", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const { portfolioId } = await context.params;
     const body = await readJson<Body>(request);
     if (!body.photoId) return jsonOk({ message: "photoId is required." }, 422);
@@ -28,7 +28,7 @@ export async function POST(request: Request, context: Context) {
 export async function DELETE(request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "ALUMNI", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const { portfolioId } = await context.params;
     const photoId = new URL(request.url).searchParams.get("photoId");
     if (!photoId) return jsonOk({ message: "photoId query parameter is required." }, 422);

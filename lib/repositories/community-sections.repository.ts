@@ -9,7 +9,9 @@ export type GalleryItem = {
 
 export type AlumniRecord = {
   id: string; full_name: string; avatar_url: string | null; department: string | null;
-  graduation_year: number | null; current_role: string | null; location: string | null;
+  graduation_year: number | null; batch: string | null; workplace: string | null;
+  former_committee_role: string | null; committee_year: number | null;
+  current_role: string | null; location: string | null;
   bio: string | null; interests: string[]; photo_count: number;
 };
 
@@ -28,7 +30,7 @@ export function listGalleryPhotos(limit = 60, offset = 0) {
      FROM photos p
      INNER JOIN users u ON u.id = p.photographer_id
      WHERE p.visibility = 'PUBLIC' AND u.is_active = TRUE AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
-       AND EXISTS (SELECT 1 FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name IN ('PHOTOGRAPHER', 'COMMITTEE_MEMBER'))
+       AND EXISTS (SELECT 1 FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name IN ('PHOTOGRAPHER', 'ALUMNI', 'COMMITTEE_MEMBER'))
      ORDER BY p.created_at DESC, p.id LIMIT $1 OFFSET $2`,
     [limit, offset],
   );
@@ -36,7 +38,8 @@ export function listGalleryPhotos(limit = 60, offset = 0) {
 
 export function listAlumni(limit = 100, offset = 0) {
   return many<AlumniRecord>(
-    `SELECT u.id, u.full_name, u.avatar_url, ap.department, ap.graduation_year, ap.current_position AS current_role, ap.location, ap.bio, ap.interests,
+    `SELECT u.id, u.full_name, u.avatar_url, ap.department, ap.graduation_year, ap.batch, ap.workplace,
+            ap.former_committee_role, ap.committee_year, ap.current_position AS current_role, ap.location, ap.bio, ap.interests,
             (SELECT COUNT(*)::int FROM photos p WHERE p.photographer_id = u.id AND p.visibility = 'PUBLIC') AS photo_count
      FROM users u INNER JOIN alumni_profiles ap ON ap.user_id = u.id
      WHERE u.is_active = TRUE AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
@@ -48,20 +51,25 @@ export function listAlumni(limit = 100, offset = 0) {
 
 export function getAlumniProfile(userId: string) {
   return one<AlumniProfile>(
-    `SELECT user_id, graduation_year, department, current_position AS current_role, location, bio, interests
+    `SELECT user_id, graduation_year, department, current_position AS current_role, location, bio, interests,
+            batch, workplace, former_committee_role, committee_year
      FROM alumni_profiles WHERE user_id = $1`, [userId],
   );
 }
 
 export async function updateAlumniProfile(userId: string, input: Omit<AlumniProfile, "user_id">) {
   const result = await query<AlumniProfile>(
-    `INSERT INTO alumni_profiles (user_id, graduation_year, department, current_position, location, bio, interests, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+    `INSERT INTO alumni_profiles (user_id, graduation_year, department, current_position, location, bio, interests,
+                                  batch, workplace, former_committee_role, committee_year, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW())
      ON CONFLICT (user_id) DO UPDATE SET graduation_year = EXCLUDED.graduation_year, department = EXCLUDED.department,
        current_position = EXCLUDED.current_position, location = EXCLUDED.location, bio = EXCLUDED.bio,
-       interests = EXCLUDED.interests, updated_at = NOW()
-     RETURNING user_id, graduation_year, department, current_position AS current_role, location, bio, interests`,
-    [userId, input.graduation_year, input.department, input.current_role, input.location, input.bio, input.interests],
+       interests = EXCLUDED.interests, batch = EXCLUDED.batch, workplace = EXCLUDED.workplace,
+       former_committee_role = EXCLUDED.former_committee_role, committee_year = EXCLUDED.committee_year, updated_at = NOW()
+     RETURNING user_id, graduation_year, department, current_position AS current_role, location, bio, interests,
+       batch, workplace, former_committee_role, committee_year`,
+    [userId, input.graduation_year, input.department, input.current_role, input.location, input.bio, input.interests,
+      input.batch, input.workplace, input.former_committee_role, input.committee_year],
   );
   return result.rows[0] ?? null;
 }

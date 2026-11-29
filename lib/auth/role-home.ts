@@ -3,7 +3,7 @@ export type AccountRole = "ADMIN" | "PHOTOGRAPHER" | "MEMBER" | "CLIENT" | strin
 export function getRoleHomePath(roles?: readonly AccountRole[] | null): string {
   if (roles?.includes("ADMIN")) return "/admin/dashboard";
   if (roles?.includes("PHOTOGRAPHER")) return "/photographer";
-  if (roles?.includes("ALUMNI")) return "/alumni";
+  if (roles?.includes("ALUMNI")) return "/alumni/workspace";
   if (roles?.includes("COMMITTEE_MEMBER")) return "/committee/dashboard";
   if (roles?.includes("COMMITTEE_PENDING")) return "/committee?pending=1";
   return "/account";

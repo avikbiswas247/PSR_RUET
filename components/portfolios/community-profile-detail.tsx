@@ -125,7 +125,8 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
   const joined = displayDate(profile.created_at);
   const instagramUrl = safeHttpUrl(profile.instagram_url);
   const websiteUrl = safeHttpUrl(profile.website_url);
-  const canBook = profile.roles.includes("PHOTOGRAPHER")
+  const offersBooking = profile.roles.includes("PHOTOGRAPHER") && !profile.roles.includes("ALUMNI");
+  const canBook = offersBooking
     && profile.is_available !== false
     && !availabilityLoading
     && openSlots.length > 0;
@@ -179,7 +180,37 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
 
             {profile.bio && <p className="mt-6 max-w-3xl whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{profile.bio}</p>}
 
-            {profile.roles.includes("ALUMNI") && (profile.graduation_year || profile.alumni_department || profile.alumni_current_role || profile.alumni_interests?.length) && <div className="mt-6 rounded-xl border border-orange/15 bg-orange/[0.04] p-4 sm:p-5"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange">Alumni connection</p><div className="mt-3 flex flex-wrap gap-2">{profile.graduation_year && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">Class of {profile.graduation_year}</span>}{profile.alumni_department && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">{profile.alumni_department}</span>}{profile.alumni_current_role && <span className="rounded-full border line-border bg-surface px-3 py-1.5 text-xs text-text">{profile.alumni_current_role}</span>}{profile.alumni_interests?.map((interest) => <span key={interest} className="rounded-full border border-orange/20 bg-orange/5 px-3 py-1.5 text-xs text-orange">{interest}</span>)}</div></div>}
+            {profile.roles.includes("ALUMNI") && (
+              <section className="mt-6 rounded-2xl border border-orange/15 bg-orange/[0.04] p-4 sm:p-6">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange">Alumni connection</p>
+                <h2 className="mt-2 text-lg font-semibold text-text">Career and PSR history</h2>
+                <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {[
+                    ["Workplace", profile.alumni_workplace],
+                    ["Current position", profile.alumni_current_role],
+                    ["Academic department", profile.alumni_department],
+                    ["Batch", profile.alumni_batch],
+                    ["Graduation year", profile.graduation_year?.toString()],
+                    ["Former PSR committee role", profile.alumni_former_committee_role],
+                    ["PSR committee year", profile.alumni_committee_year?.toString()],
+                    ["Location", profile.location],
+                  ].map(([label, value]) => (
+                    <div key={label} className="min-w-0 rounded-xl border line-border bg-surface p-3.5">
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">{label}</dt>
+                      <dd className="mt-1 break-words text-sm font-medium text-text">{value || "Not shared"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {!!profile.alumni_interests?.length && (
+                  <div className="mt-4">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted">Interests</h3>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {profile.alumni_interests.map((interest) => <span key={interest} className="rounded-full border border-orange/20 bg-orange/5 px-3 py-1.5 text-xs text-orange">{interest}</span>)}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
 
             <div className="mt-7 grid grid-cols-2 gap-3 border-t line-border pt-5 sm:grid-cols-4 sm:gap-5">
               <div><p className="text-xl font-bold text-text">{profile.photo_count}</p><p className="mt-1 text-xs text-muted">Public photos</p></div>
@@ -199,7 +230,7 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
           </div>
         </section>
 
-        {profile.roles.includes("PHOTOGRAPHER") && (
+        {offersBooking && (
           <section className="mt-8 rounded-2xl border line-border bg-surface p-5 sm:p-7">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>

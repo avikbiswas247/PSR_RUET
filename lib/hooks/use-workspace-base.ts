@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 
 export function useWorkspaceBasePath() {
   const pathname = usePathname();
-  return pathname === "/committee" || pathname.startsWith("/committee/")
-    ? "/committee"
-    : "/photographer";
+  if (pathname === "/committee" || pathname.startsWith("/committee/")) return "/committee";
+  if (pathname === "/alumni/workspace" || pathname.startsWith("/alumni/workspace/")) return "/alumni/workspace";
+  return "/photographer";
 }

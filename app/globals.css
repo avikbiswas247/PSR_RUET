@@ -780,6 +780,21 @@ p {
   padding: 120px 10.4%;
 }
 
+.gallery-photo-overlay {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .gallery-photo-overlay {
+    opacity: 0;
+  }
+
+  .group:hover .gallery-photo-overlay,
+  .group:focus-visible .gallery-photo-overlay {
+    opacity: 1;
+  }
+}
+
 .section-kicker {
   display: flex;
   flex-wrap: wrap;

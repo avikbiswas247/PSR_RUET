@@ -46,6 +46,10 @@ export interface CommunityProfile {
   graduation_year?: number | null;
   alumni_department?: string | null;
   alumni_current_role?: string | null;
+  alumni_workplace?: string | null;
+  alumni_batch?: string | null;
+  alumni_former_committee_role?: string | null;
+  alumni_committee_year?: number | null;
   alumni_interests?: string[] | null;
   created_at: string | Date;
   photo_count: number;
