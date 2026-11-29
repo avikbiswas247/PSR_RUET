@@ -64,11 +64,11 @@ export function NotificationCenter() {
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-orange">Your updates</p><h1 className="mt-2 text-[32px] font-bold tracking-tight">Notifications</h1><p className="mt-1 text-sm text-muted">{unreadCount} unread</p></div>{unreadCount > 0 && <Button variant="outline" onClick={markAllRead} disabled={markingAll || busyIds.size > 0}>{markingAll ? "Marking…" : "Mark all as read"}</Button>}</div>
     {notice && <p role="alert" className="form-notice">{notice}</p>}
-    {notifications.length === 0 ? <EmptyState title="No notifications" description="Booking and message updates will appear here." /> : <div className="space-y-3">
+    {notifications.length === 0 ? <EmptyState title="No notifications" description="Follows, bookings, and messages will appear here." /> : <div className="space-y-3">
       {notifications.map((notification) => <article key={notification.id} className={`flex items-start gap-3 rounded-sm border line-border bg-surface p-4 sm:p-5 ${!notification.is_read ? "border-orange/30 bg-orange/5" : ""}`}>
         <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${notification.is_read ? "bg-muted/40" : "bg-orange"}`} />
         <div className="min-w-0 flex-1"><h2 className="text-sm font-bold">{notification.title}</h2><p className="mt-1 whitespace-pre-wrap text-sm text-muted">{notification.message}</p><p className="mt-2 text-[10px] uppercase tracking-wider text-muted">{new Date(notification.created_at).toLocaleString(undefined, { timeZone: "Asia/Dhaka" })} · Dhaka time</p>
-          {isInternalLink(notification.link_url) && <Link href={notification.link_url!} onClick={() => { if (!notification.is_read) void markRead(notification.id); }} className="mt-3 inline-flex min-h-9 items-center text-xs font-bold text-orange hover:underline">Open related booking →</Link>}
+          {isInternalLink(notification.link_url) && <Link href={notification.link_url!} onClick={() => { if (!notification.is_read) void markRead(notification.id); }} className="mt-3 inline-flex min-h-9 items-center text-xs font-bold text-orange hover:underline">{notification.notification_type === "new_follower" ? "View profile →" : "Open related update →"}</Link>}
         </div>
         {!notification.is_read && <button type="button" onClick={() => void markRead(notification.id)} disabled={busyIds.has(notification.id) || markingAll} className="min-h-9 shrink-0 px-2 text-xs font-bold text-orange hover:underline disabled:opacity-50">{busyIds.has(notification.id) ? "Saving…" : "Mark read"}</button>}
       </article>)}

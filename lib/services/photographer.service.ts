@@ -1,7 +1,8 @@
 import * as PhotographerProfileRepo from "@/lib/repositories/photographer-profile.repository";
 import * as UserRepo from "@/lib/repositories/user.repository";
 import * as RoleRepo from "@/lib/repositories/role.repository";
-import * as _shared from "@/lib/repositories/_shared";
+import * as UserFollowRepo from "@/lib/repositories/user-follow.repository";
+import * as CommunityFollowService from "@/lib/services/community-follow.service";
 
 const page = (limit = 50, offset = 0) => {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) {
@@ -91,6 +92,9 @@ export async function getPublicPhotographer(id: string) {
     }
   }
   const roles = profile.user_id ? await RoleRepo.getUserRoles(profile.user_id) : [];
+  const followCounts = profile.user_id
+    ? await UserFollowRepo.getFollowCounts(profile.user_id)
+    : { follower_count: 0, following_count: 0 };
   return {
     id: profile.id,
     user_id: profile.user_id,
@@ -106,38 +110,30 @@ export async function getPublicPhotographer(id: string) {
     avatar_url: user?.avatar_url ?? null,
     device: profile.device,
     photography_genre: profile.photography_genre,
-    follower_count: 0,
+    follower_count: followCounts.follower_count,
+    following_count: followCounts.following_count,
     is_following: false,
   };
 }
 
+async function resolvePhotographerUserId(photographerId: string) {
+  const profile = await PhotographerProfileRepo.getPhotographerProfileById(photographerId)
+    ?? await PhotographerProfileRepo.getPhotographerProfileByUserId(photographerId);
+  if (!profile?.user_id) throw new Error("Photographer profile not found.");
+  return profile.user_id;
+}
+
 export async function followPhotographer(followerId: string, photographerId: string) {
-  try {
-    await _shared.insertRow("photographer_follows", { photographer_id: photographerId, follower_id: followerId, created_at: new Date().toISOString() }, ["photographer_id", "follower_id", "created_at"]);
-    return { success: true };
-  } catch (error) {
-    const err = error as { code?: string };
-    if (err.code === "23505") {
-      // Unique violation: already following
-      return { success: true };
-    }
-    throw error;
-  }
+  const followedUserId = await resolvePhotographerUserId(photographerId);
+  return CommunityFollowService.followProfile(followerId, followedUserId);
 }
 
 export async function unfollowPhotographer(followerId: string, photographerId: string) {
-  await _shared.deleteRow("photographer_follows", { photographer_id: photographerId, follower_id: followerId });
-  return { success: true };
+  const followedUserId = await resolvePhotographerUserId(photographerId);
+  return CommunityFollowService.unfollowProfile(followerId, followedUserId);
 }
 
 export async function getFollowStatus(followerId: string, photographerId: string) {
-  const isFollowing = await _shared.one(
-    "SELECT 1 FROM photographer_follows WHERE photographer_id = $1 AND follower_id = $2",
-    [photographerId, followerId]
-  ) !== null;
-  const [{ count }] = await _shared.many(
-    "SELECT COUNT(*) as count FROM photographer_follows WHERE photographer_id = $1",
-    [photographerId]
-  );
-  return { is_following: !!isFollowing, follower_count: Number(count?.count || 0) };
+  const followedUserId = await resolvePhotographerUserId(photographerId);
+  return UserFollowRepo.getFollowStats(followerId, followedUserId);
 }

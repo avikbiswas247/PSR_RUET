@@ -14,6 +14,9 @@ export interface PublicPhotographer {
   avatar_url: string | null;
   roles: string[];
   created_at: string | Date;
+  follower_count?: number;
+  following_count?: number;
+  is_following?: boolean;
 }
 
 export interface PublicPortfolio {

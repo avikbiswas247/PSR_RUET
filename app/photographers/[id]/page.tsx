@@ -51,10 +51,16 @@ export default function PhotographerDetailPage({
   const [modalTitle, setModalTitle] = useState("");
 
   useEffect(() => {
+    if (photographer) setFollowerCount(photographer.follower_count ?? 0);
+  }, [photographer]);
+
+  useEffect(() => {
     if (user && isValidUuid) {
       fetch(`/api/photographers/follow?photographer_id=${encodeURIComponent(photographerId)}`)
         .then((r) => r.json())
-        .then((data: { is_following: boolean; follower_count: number }) => {
+        .then((payload: { data?: { is_following: boolean; follower_count: number } }) => {
+          const data = payload.data;
+          if (!data) return;
           setIsFollowing(data.is_following);
           setFollowerCount(data.follower_count);
         });
