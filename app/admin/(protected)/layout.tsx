@@ -9,6 +9,7 @@ import {
   UserCheck,
   Image,
   ImageIcon,
+  ImagePlus,
   CalendarCheck,
   CalendarDays,
   ClipboardList,
@@ -47,6 +48,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/photographers", label: "Photographers", icon: ImageIcon },
       { href: "/admin/photos", label: "Photo Moderation", icon: Image },
+      { href: "/admin/gallery", label: "Direct gallery upload", icon: ImagePlus },
     ],
   },
   {

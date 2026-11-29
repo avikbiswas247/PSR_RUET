@@ -8,7 +8,7 @@ import { useApi } from "@/lib/hooks/use-api";
 
 type GalleryPhoto = {
   id: string;
-  photographer_id: string;
+  photographer_id: string | null;
   title: string | null;
   description: string | null;
   image_url: string;
@@ -16,6 +16,9 @@ type GalleryPhoto = {
   created_at: string;
   photographer_name: string;
   photographer_avatar_url: string | null;
+  source: "ADMIN_DIRECT" | "PHOTOGRAPHER" | "HOMEPAGE";
+  credit: string | null;
+  credit_url: string | null;
 };
 
 function PhotoWallSkeleton() {
@@ -56,34 +59,53 @@ export default function GalleryPage() {
 
       {loading ? <PhotoWallSkeleton /> : photos.length ? (
         <div className="columns-2 gap-2 sm:columns-3 sm:gap-3 xl:columns-4">
-          {photos.map((photo) => (
-            <Link
-              key={photo.id}
-              href={`/portfolios/profile/${photo.photographer_id}`}
-              aria-label={`${photo.title || "Photograph"} by ${photo.photographer_name}. View photographer profile.`}
-              className="group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-surface-2 outline-none ring-orange/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)] focus-visible:ring-2 sm:mb-3 sm:rounded-2xl"
-            >
-              <img
-                src={photo.image_url}
-                alt={photo.title || `Photo by ${photo.photographer_name}`}
-                loading="lazy"
-                decoding="async"
-                className="block h-auto w-full transition duration-700 ease-out group-hover:scale-[1.025]"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-3 pt-12 opacity-100 transition-opacity duration-300 sm:px-4 sm:pb-4 sm:pt-16 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
-                <div className="flex min-w-0 items-end justify-between gap-3 text-white">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold sm:text-sm">{photo.title || "Untitled photograph"}</p>
-                    <p className="mt-1 flex items-center gap-1.5 truncate text-[10px] text-white/75 sm:text-xs">
-                      {photo.photographer_avatar_url ? <img src={photo.photographer_avatar_url} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover sm:h-5 sm:w-5" /> : <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20 text-[9px] sm:h-5 sm:w-5">{photo.photographer_name.slice(0, 1)}</span>}
-                      {photo.photographer_name}
-                    </p>
+          {photos.map((photo) => {
+            const card = (
+              <>
+                <img
+                  src={photo.image_url}
+                  alt={photo.title || `Photo by ${photo.photographer_name}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full transition duration-700 ease-out group-hover:scale-[1.025]"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-3 pt-12 opacity-100 transition-opacity duration-300 sm:px-4 sm:pb-4 sm:pt-16 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                  <div className="flex min-w-0 items-end justify-between gap-3 text-white">
+                    <div className="min-w-0">
+                      {photo.source !== "PHOTOGRAPHER" && (
+                        <span className="mb-1 inline-flex rounded-full border border-white/25 bg-black/30 px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.16em] text-white/80">
+                          {photo.source === "ADMIN_DIRECT" ? "PSR direct" : "Homepage"}
+                        </span>
+                      )}
+                      <p className="truncate text-xs font-semibold sm:text-sm">{photo.title || "Untitled photograph"}</p>
+                      <p className="mt-1 flex items-center gap-1.5 truncate text-[10px] text-white/75 sm:text-xs">
+                        {photo.source === "PHOTOGRAPHER" && photo.photographer_avatar_url ? <img src={photo.photographer_avatar_url} alt="" className="h-4 w-4 shrink-0 rounded-full object-cover sm:h-5 sm:w-5" /> : <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/20 text-[9px] sm:h-5 sm:w-5">{photo.photographer_name.slice(0, 1)}</span>}
+                        {photo.photographer_name}
+                      </p>
+                      {photo.description && <p className="mt-1 line-clamp-2 text-[10px] text-white/65 sm:text-xs">{photo.description}</p>}
+                    </div>
+                    {photo.photographer_id && <MoveUpRight size={15} className="mb-0.5 shrink-0 text-white/75 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />}
                   </div>
-                  <MoveUpRight size={15} className="mb-0.5 shrink-0 text-white/75 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </div>
-              </div>
-            </Link>
-          ))}
+              </>
+            );
+            const className = "group relative mb-2 block break-inside-avoid overflow-hidden rounded-xl bg-surface-2 outline-none ring-orange/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-20px_rgba(0,0,0,.85)] focus-visible:ring-2 sm:mb-3 sm:rounded-2xl";
+
+            return photo.photographer_id ? (
+              <Link
+                key={photo.id}
+                href={`/portfolios/profile/${photo.photographer_id}`}
+                aria-label={`${photo.title || "Photograph"} by ${photo.photographer_name}. View photographer profile.`}
+                className={className}
+              >
+                {card}
+              </Link>
+            ) : (
+              <article key={photo.id} className={className} aria-label={`${photo.title || "Photograph"} by ${photo.photographer_name}`}>
+                {card}
+              </article>
+            );
+          })}
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed line-border bg-surface/50 px-6 py-16 text-center">
