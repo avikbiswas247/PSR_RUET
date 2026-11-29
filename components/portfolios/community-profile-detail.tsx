@@ -144,6 +144,8 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
 
         <section className="overflow-hidden rounded-[28px] border line-border bg-surface shadow-sm">
           <div aria-hidden="true" className="relative h-32 overflow-hidden bg-gradient-to-r from-orange/20 via-surface-2 to-surface-3 sm:h-48">
+            {profile.cover_photo_url && <img src={profile.cover_photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+            {profile.cover_photo_url && <div className="absolute inset-0 bg-black/25" />}
             <div className="absolute -right-12 -top-32 h-80 w-80 rounded-full border border-orange/15" />
             <div className="absolute -right-2 -top-24 h-64 w-64 rounded-full border border-orange/15" />
             <div className="absolute bottom-5 left-5 inline-flex items-center gap-2 rounded-full border line-border bg-surface/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-muted backdrop-blur sm:left-8">

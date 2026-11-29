@@ -23,6 +23,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  UserRound,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { BrandLogo } from "@/components/layout/brand-logo";
@@ -167,6 +168,14 @@ export default function AdminLayout({
 
           {/* Account section anchored at bottom */}
           <div className="p-3 border-t border-line-border mt-auto">
+            <Link
+              href="/admin/profile"
+              onClick={() => setSidebarOpen(false)}
+              className={`mb-1 flex items-center gap-3 w-full px-3 py-2.5 rounded-sm text-sm transition-colors ${pathname === "/admin/profile" ? "bg-orange/10 text-orange font-bold" : "text-muted hover:text-text hover:bg-surface-2"}`}
+            >
+              <UserRound className="w-4 h-4" aria-hidden="true" />
+              My Profile
+            </Link>
             <button
               onClick={handleSignOut}
               className="flex items-center gap-3 w-full px-3 py-2.5 rounded-sm text-sm text-muted hover:text-text hover:bg-surface-2 transition-colors"

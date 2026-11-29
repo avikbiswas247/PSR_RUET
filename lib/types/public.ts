@@ -12,6 +12,7 @@ export interface PublicPhotographer {
   device: string | null;
   photography_genre: string | null;
   avatar_url: string | null;
+  cover_photo_url?: string | null;
   roles: string[];
   created_at: string | Date;
 }
@@ -34,6 +35,7 @@ export interface CommunityProfile {
   id: string;
   full_name: string;
   avatar_url: string | null;
+  cover_photo_url: string | null;
   roles: string[];
   title: string | null;
   is_available: boolean | null;
@@ -174,6 +176,7 @@ export type PhotographerProfileMe = {
   device: string | null;
   photography_genre: string | null;
   avatar_url: string | null;
+  cover_photo_url: string | null;
   roles: string[];
   created_at: string | Date;
 };

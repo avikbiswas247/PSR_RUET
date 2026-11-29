@@ -8,12 +8,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { ClientProfileData } from "@/lib/types/public";
 import { PHOTOGRAPHY_SERVICES } from "@/lib/constants/booking";
+import { CoverPhotoEditor } from "@/components/profile/cover-photo-editor";
 
 interface CurrentUser {
   id: string;
   full_name: string;
   email: string;
   avatar_url: string | null;
+  cover_photo_url: string | null;
   phone: string | null;
   roles?: string[];
   client_profile: ClientProfileData | null;
@@ -48,6 +50,7 @@ export default function AccountProfilePage() {
   const [savedForm, setSavedForm] = useState<ProfileForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [coverPhotoUrl, setCoverPhotoUrl] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState("");
   const [notice, setNotice] = useState("");
@@ -60,6 +63,7 @@ export default function AccountProfilePage() {
       setForm(next);
       setSavedForm(next);
       setAvatarUrl(profile.avatar_url);
+      setCoverPhotoUrl(profile.cover_photo_url ?? null);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [profile]);
@@ -67,10 +71,10 @@ export default function AccountProfilePage() {
   const dirty = useMemo(() => !!form && !!savedForm && JSON.stringify(form) !== JSON.stringify(savedForm), [form, savedForm]);
   const completion = useMemo(() => {
     if (!form || !profile) return 0;
-    const fields = [profile.email, avatarUrl, form.fullName, form.phone, form.organizationName, form.billingAddress,
+    const fields = [profile.email, avatarUrl, coverPhotoUrl, form.fullName, form.phone, form.organizationName, form.billingAddress,
       form.preferredServices.length > 0 ? "services" : "", form.preferredContactMethod, form.bookingNotes];
     return Math.round(fields.filter((value) => String(value).trim().length > 0).length / fields.length * 100);
-  }, [form, profile, avatarUrl]);
+  }, [form, profile, avatarUrl, coverPhotoUrl]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -161,6 +165,8 @@ export default function AccountProfilePage() {
         <h1 className="mt-2 text-[32px] tracking-tight font-bold">My Profile</h1>
         <p className="mt-1 text-sm text-muted">Keep your contact and booking preferences ready for your next session.</p>
       </div>
+
+      <CoverPhotoEditor coverPhotoUrl={coverPhotoUrl} onCoverPhotoChange={setCoverPhotoUrl} />
 
       <section className="rounded-sm border line-border bg-surface p-5 sm:p-7">
         <div className="flex flex-wrap items-center gap-4">

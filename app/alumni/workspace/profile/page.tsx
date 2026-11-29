@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Camera, Pencil, Save, X } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
+import { CoverPhotoEditor } from "@/components/profile/cover-photo-editor";
 
 type Profile = {
   user_id: string;
@@ -19,7 +20,7 @@ type Profile = {
   former_committee_role: string | null;
   committee_year: number | null;
 };
-type User = { id: string; full_name: string; avatar_url: string | null };
+type User = { id: string; full_name: string; avatar_url: string | null; cover_photo_url: string | null };
 
 const textFieldClass = "mt-2 w-full rounded-xl border line-border bg-bg px-3.5 py-3 text-sm text-text outline-none transition placeholder:text-muted/60 focus:border-orange/60 focus:ring-2 focus:ring-orange/10";
 
@@ -122,6 +123,11 @@ export default function AlumniProfilePage() {
       {!editing && <div className="flex flex-wrap gap-2">{visibleUser?.id && <Link href={`/portfolios/profile/${visibleUser.id}`} className="button button-quiet inline-flex items-center gap-2">Public profile <ArrowUpRight size={15} /></Link>}<button type="button" onClick={() => setEditing(true)} className="button button-outline inline-flex items-center gap-2"><Pencil size={15} /> Edit profile</button></div>}
     </header>
     {notice && <div role="status" className="rounded-xl border border-orange/20 bg-orange/5 p-4 text-sm text-orange">{notice}</div>}
+
+    <CoverPhotoEditor
+      coverPhotoUrl={visibleUser?.cover_photo_url}
+      onCoverPhotoChange={(url) => setUserOverride((current) => current ? { ...current, cover_photo_url: url } : user ? { ...user, cover_photo_url: url } : current)}
+    />
 
     <section className="overflow-hidden rounded-3xl border line-border bg-surface">
       <div className="h-28 bg-gradient-to-r from-orange/15 via-surface-2 to-surface-3 sm:h-36" />

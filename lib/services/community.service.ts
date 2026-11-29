@@ -28,6 +28,7 @@ export type PhotographerProfileMe = {
   device: string | null;
   photography_genre: string | null;
   avatar_url: string | null;
+  cover_photo_url: string | null;
   roles: string[];
   created_at: string | Date;
 };
@@ -35,7 +36,7 @@ export type PhotographerProfileMe = {
 export async function getMyPhotographerProfile(userId: string): Promise<PhotographerProfileMe | null> {
   const profile = await ProfileRepo.getPhotographerProfileByUserId(userId);
   const u = await UserRepo.getUserById(userId);
-  const user = u ? { full_name: u.full_name, email: u.email, avatar_url: u.avatar_url ?? null, created_at: u.created_at } : null;
+  const user = u ? { full_name: u.full_name, email: u.email, avatar_url: u.avatar_url ?? null, cover_photo_url: u.cover_photo_url ?? null, created_at: u.created_at } : null;
   if (!profile && !user) return null;
   const roles = await RoleRepo.getUserRoles(userId);
   return {
@@ -52,6 +53,7 @@ export async function getMyPhotographerProfile(userId: string): Promise<Photogra
     device: profile?.device ?? null,
     photography_genre: profile?.photography_genre ?? null,
     avatar_url: user?.avatar_url ?? profile?.avatar_url ?? null,
+    cover_photo_url: user?.cover_photo_url ?? null,
     roles: roles.map((r) => r.name),
     created_at: profile?.created_at ?? user?.created_at ?? new Date().toISOString(),
   };

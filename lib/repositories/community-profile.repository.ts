@@ -8,6 +8,7 @@ const PROFILE_SELECT = `
     u.id,
     u.full_name,
     u.avatar_url,
+    u.cover_photo_url,
     ARRAY(
       SELECT DISTINCT r.name
       FROM user_roles ur

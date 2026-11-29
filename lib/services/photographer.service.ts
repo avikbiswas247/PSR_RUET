@@ -23,6 +23,7 @@ export type PublicPhotographer = {
   roles: string[];
   created_at: string | Date;
   avatar_url: string | null;
+  cover_photo_url: string | null;
   device: string | null;
   photography_genre: string | null;
 };
@@ -38,13 +39,13 @@ export async function listPublicPhotographers(input: { limit?: number; offset?: 
   });
   const result: PublicPhotographer[] = [];
   for (const profile of profiles) {
-    let user: { full_name: string | null; email: string; avatar_url: string | null } | null = null;
+    let user: { full_name: string | null; email: string; avatar_url: string | null; cover_photo_url: string | null } | null = null;
     if (profile.user_id) {
       const u = await UserRepo.getUserById(profile.user_id);
       if (u && u.is_active && !u.deleted_at) {
         const { password_hash: _secret, ...safe } = u;
         void _secret;
-        user = { full_name: safe.full_name, email: safe.email, avatar_url: safe.avatar_url ?? null };
+        user = { full_name: safe.full_name, email: safe.email, avatar_url: safe.avatar_url ?? null, cover_photo_url: safe.cover_photo_url ?? null };
       } else {
         continue;
       }
@@ -64,6 +65,7 @@ export async function listPublicPhotographers(input: { limit?: number; offset?: 
       roles: roles.map((r) => r.name),
       created_at: profile.created_at,
       avatar_url: user?.avatar_url ?? profile.avatar_url ?? null,
+      cover_photo_url: user?.cover_photo_url ?? null,
       device: profile.device,
       photography_genre: profile.photography_genre,
     });
@@ -75,14 +77,14 @@ export async function getPublicPhotographer(id: string) {
   const profile = await PhotographerProfileRepo.getPhotographerProfileById(id)
     ?? await PhotographerProfileRepo.getPhotographerProfileByUserId(id);
   if (!profile) return null;
-  let user: { full_name: string | null; avatar_url: string | null } | null = null;
+  let user: { full_name: string | null; avatar_url: string | null; cover_photo_url: string | null } | null = null;
   if (profile.user_id) {
     const u = await UserRepo.getUserById(profile.user_id);
     if (!u || !u.is_active || u.deleted_at || !u.email_verified_at) return null;
     if (u) {
       const { password_hash: _secret, ...safe } = u;
       void _secret;
-      user = { full_name: safe.full_name, avatar_url: safe.avatar_url ?? null };
+      user = { full_name: safe.full_name, avatar_url: safe.avatar_url ?? null, cover_photo_url: safe.cover_photo_url ?? null };
     }
   }
   const roles = profile.user_id ? await RoleRepo.getUserRoles(profile.user_id) : [];
@@ -99,6 +101,7 @@ export async function getPublicPhotographer(id: string) {
     roles: roles.map((r) => r.name),
     created_at: profile.created_at,
     avatar_url: user?.avatar_url ?? null,
+    cover_photo_url: user?.cover_photo_url ?? null,
     device: profile.device,
     photography_genre: profile.photography_genre,
   };

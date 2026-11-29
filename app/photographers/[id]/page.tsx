@@ -148,6 +148,7 @@ export default function PhotographerDetailPage({
       </nav>
 
       {/* Profile header */}
+      {photographer.cover_photo_url && <div className="mx-4 mt-4 h-32 overflow-hidden rounded-2xl border border-line-border bg-surface-2 sm:mx-8 sm:h-48"><img src={photographer.cover_photo_url} alt="" className="h-full w-full object-cover" /></div>}
       <section className="px-4 pb-8 pt-7 sm:px-8 sm:pt-10">
         <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-5 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-14">
           <div className="flex justify-center md:justify-start">

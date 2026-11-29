@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS cover_photo_url TEXT;
+
+COMMIT;

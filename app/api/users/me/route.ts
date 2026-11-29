@@ -7,6 +7,7 @@ import { handleApiError, jsonError, jsonOk, readJson } from "@/lib/api/http";
 type PatchBody = {
   fullName?: string;
   avatarUrl?: string | null;
+  coverPhotoUrl?: string | null;
   phone?: string | null;
   organizationName?: string | null;
   billingAddress?: string | null;
@@ -40,6 +41,7 @@ export async function PATCH(request: Request) {
     const userPatch = {
       ...(body.fullName !== undefined ? { fullName: body.fullName } : {}),
       ...(body.avatarUrl !== undefined ? { avatarUrl: body.avatarUrl } : {}),
+      ...(body.coverPhotoUrl !== undefined ? { coverPhotoUrl: body.coverPhotoUrl } : {}),
       ...(body.phone !== undefined ? { phone: body.phone } : {}),
     };
     const user = Object.keys(userPatch).length > 0

@@ -8,6 +8,7 @@ import Image from "next/image";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { PhotographerProfileMe } from "@/lib/types/public";
+import { CoverPhotoEditor } from "@/components/profile/cover-photo-editor";
 
 type Photo = { id: string; title: string | null; image_url: string; thumbnail_url: string | null };
 
@@ -229,6 +230,13 @@ export default function PhotographerProfilePage() {
           &larr; Portfolios
         </Link>
       </nav>
+
+      <div className="mb-7">
+        <CoverPhotoEditor
+          coverPhotoUrl={p?.cover_photo_url}
+          onCoverPhotoChange={(url) => setProfile((current) => current ? { ...current, cover_photo_url: url } : current)}
+        />
+      </div>
 
       {notice && (
         <div className="mb-6 p-4 rounded-lg bg-orange/10 border border-orange/20 text-orange text-sm">
