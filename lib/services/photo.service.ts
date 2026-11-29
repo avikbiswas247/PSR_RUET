@@ -46,48 +46,10 @@ export async function reviewPhoto(input: { photoId: string; authenticatedAdminId
 }
 export const listCategoriesForPhoto = (photoId: string) => CategoryRepo.listCategoriesForPhoto(photoId);
 export const appreciatePhoto = (input: { photoId: string; authenticatedAdminId: string; type: string; note?: string | null }) => AppreciationRepo.createPhotoAppreciation({ photo_id: input.photoId, admin_user_id: input.authenticatedAdminId, appreciation_type: input.type, note: input.note ?? null });
-async function requirePublicPhoto(photoId: string) {
-  const photo = await _shared.one<{ id: string }>(
-    "SELECT id FROM photos WHERE id = $1 AND visibility = 'PUBLIC'",
-    [photoId],
-  );
-  if (!photo) throw new PhotoServiceError("Public photo not found.", "NOT_FOUND");
-}
-
-export async function getPhotoLikeStatus(userId: string, photoId: string) {
-  await requirePublicPhoto(photoId);
-  const stats = await _shared.one<{ like_count: number; is_liked: boolean }>(
-    `SELECT
-       (SELECT COUNT(*)::int FROM photo_likes WHERE photo_id = $1) AS like_count,
-       EXISTS (SELECT 1 FROM photo_likes WHERE photo_id = $1 AND user_id = $2) AS is_liked`,
-    [photoId, userId],
-  );
-  return { like_count: stats?.like_count ?? 0, is_liked: stats?.is_liked ?? false };
-}
-
-export async function likePhoto(userId: string, photoId: string) {
-  await requirePublicPhoto(photoId);
-  await _shared.run(
-    `INSERT INTO photo_likes (photo_id, user_id)
-     VALUES ($1, $2)
-     ON CONFLICT (photo_id, user_id) DO NOTHING`,
-    [photoId, userId],
-  );
-  return { ...(await getPhotoLikeStatus(userId, photoId)), liked: true };
-}
-
-export async function unlikePhoto(userId: string, photoId: string) {
-  await requirePublicPhoto(photoId);
-  await _shared.deleteRow("photo_likes", { photo_id: photoId, user_id: userId });
-  return { ...(await getPhotoLikeStatus(userId, photoId)), liked: false };
-}
 export async function addComment(userId: string, photoId: string, comment: string) {
   if (!comment.trim()) throw new Error("Comment cannot be empty.");
   return _shared.insertRow("photo_comments", { photo_id: photoId, user_id: userId, comment: comment.trim(), created_at: new Date().toISOString() }, ["photo_id", "user_id", "comment", "created_at"]);
 }
 export async function getPhotoComments(photoId: string) {
   return _shared.many("SELECT pc.*, u.full_name FROM photo_comments pc LEFT JOIN users u ON pc.user_id = u.id WHERE pc.photo_id = $1 ORDER BY pc.created_at DESC", [photoId]);
-}
-export async function getPhotoLikes(photoId: string) {
-  return _shared.many("SELECT user_id FROM photo_likes WHERE photo_id = $1", [photoId]);
 }

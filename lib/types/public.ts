@@ -14,9 +14,6 @@ export interface PublicPhotographer {
   avatar_url: string | null;
   roles: string[];
   created_at: string | Date;
-  follower_count?: number;
-  following_count?: number;
-  is_following?: boolean;
 }
 
 export interface PublicPortfolio {
@@ -57,9 +54,6 @@ export interface CommunityProfile {
   created_at: string | Date;
   photo_count: number;
   portfolio_count: number;
-  follower_count?: number;
-  following_count?: number;
-  is_following?: boolean;
 }
 
 export interface CommunityProfilePhoto {
@@ -69,8 +63,6 @@ export interface CommunityProfilePhoto {
   image_url: string;
   thumbnail_url: string | null;
   created_at: string | Date;
-  like_count: number;
-  is_liked: boolean;
 }
 
 export interface CommunityProfileDetail extends CommunityProfile {

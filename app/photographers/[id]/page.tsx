@@ -43,29 +43,9 @@ export default function PhotographerDetailPage({
   const { data: slots } = useApi<AvailabilitySlot[] | null>(availabilityUrl);
   const openSlots = photographer?.is_available ? (slots ?? []).filter((slot) => slot.is_available) : [];
   const canBook = openSlots.length > 0;
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [followerCount, setFollowerCount] = useState(0);
-  const [followBusy, setFollowBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSrc, setModalSrc] = useState("");
   const [modalTitle, setModalTitle] = useState("");
-
-  useEffect(() => {
-    if (photographer) setFollowerCount(photographer.follower_count ?? 0);
-  }, [photographer]);
-
-  useEffect(() => {
-    if (user && isValidUuid) {
-      fetch(`/api/photographers/follow?photographer_id=${encodeURIComponent(photographerId)}`)
-        .then((r) => r.json())
-        .then((payload: { data?: { is_following: boolean; follower_count: number } }) => {
-          const data = payload.data;
-          if (!data) return;
-          setIsFollowing(data.is_following);
-          setFollowerCount(data.follower_count);
-        });
-    }
-  }, [photographerId, user, isValidUuid]);
 
   const isOwn =
     !!user && !!photographer?.user_id && user.id === photographer.user_id;
@@ -83,27 +63,6 @@ export default function PhotographerDetailPage({
     .join("")
     .toUpperCase()
     .slice(0, 2);
-
-  const toggleFollow = async () => {
-    if (!user) return;
-    setFollowBusy(true);
-    try {
-      const method = isFollowing ? "DELETE" : "POST";
-      const res = await fetch("/api/photographers/follow", {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photographer_id: photographerId }),
-      });
-      if (res.ok) {
-        setIsFollowing(!isFollowing);
-        setFollowerCount((prev) => (isFollowing ? prev - 1 : prev + 1));
-      }
-    } catch (err) {
-      console.error("Follow error:", err);
-    } finally {
-      setFollowBusy(false);
-    }
-  };
 
   const openModal = (src: string, title: string) => {
     setModalSrc(src);
@@ -227,17 +186,6 @@ export default function PhotographerDetailPage({
                 </Link>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {user ? (
-                    <button
-                      onClick={toggleFollow}
-                      disabled={followBusy}
-                      className={`rounded-lg px-4 py-2 text-sm font-bold transition-colors disabled:opacity-60 ${isFollowing ? "bg-surface-2 text-text" : "bg-orange text-[#14110f] hover:bg-orange-deep"}`}
-                    >
-                      {followBusy ? "Please wait..." : isFollowing ? "Following" : "Follow"}
-                    </button>
-                  ) : (
-                    <Link href="/sign-in" className="rounded-lg bg-orange px-4 py-2 text-sm font-bold text-[#14110f] transition hover:bg-orange-deep">Sign in to follow</Link>
-                  )}
                   {canBook && <Link href={`/book/${photographerId}`} className="rounded-lg border border-line-border bg-surface-2 px-4 py-2 text-sm font-semibold text-text transition hover:bg-surface-3">Book a session</Link>}
                 </div>
               )}
@@ -290,10 +238,6 @@ export default function PhotographerDetailPage({
               <div>
                 <div className="font-bold text-text">{photosList.length}</div>
                 <div className="text-muted text-[10px] uppercase tracking-wider">Posts</div>
-              </div>
-              <div>
-                <div className="font-bold text-text">{followerCount}</div>
-                <div className="text-muted text-[10px] uppercase tracking-wider">Followers</div>
               </div>
             </div>
           </div>

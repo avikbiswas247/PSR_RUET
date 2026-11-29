@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Camera, Globe, Heart, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Camera, Globe, MapPin, X } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageContainer } from "@/components/layout/page-container";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
-import { useAuth } from "@/components/providers/auth-provider";
 import type { CommunityProfileDetail, CommunityProfilePhoto } from "@/lib/types/public";
 import { dhakaDateString, dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
 
@@ -84,177 +83,13 @@ function PhotoLightbox({ photo, onClose }: { photo: CommunityProfilePhoto; onClo
   );
 }
 
-function CommunityPhotoTile({
-  photo,
-  profilePath,
-  onOpen,
-}: {
-  photo: CommunityProfilePhoto;
-  profilePath: string;
-  onOpen: () => void;
-}) {
-  const { user, loading: authLoading } = useAuth();
-  const [likeCount, setLikeCount] = useState(photo.like_count ?? 0);
-  const [isLiked, setIsLiked] = useState(photo.is_liked ?? false);
-  const [likeBusy, setLikeBusy] = useState(false);
-  const [likeError, setLikeError] = useState("");
-  const title = photo.title || "Community photograph";
-  const signInUrl = `/sign-in?next=${encodeURIComponent(profilePath)}`;
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      setIsLiked(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    fetch(`/api/photos/like?photo_id=${encodeURIComponent(photo.id)}`, {
-      credentials: "same-origin",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const payload = await response.json();
-        return payload.data as { like_count: number; is_liked: boolean } | undefined;
-      })
-      .then((status) => {
-        if (!status) return;
-        setLikeCount(status.like_count);
-        setIsLiked(status.is_liked);
-      })
-      .catch(() => {});
-
-    return () => controller.abort();
-  }, [authLoading, photo.id, user]);
-
-  async function toggleLike() {
-    if (!user || likeBusy) return;
-    setLikeError("");
-    setLikeBusy(true);
-    const previous = { isLiked, likeCount };
-    const nextLiked = !isLiked;
-    setIsLiked(nextLiked);
-    setLikeCount((count) => Math.max(0, count + (nextLiked ? 1 : -1)));
-
-    try {
-      const response = await fetch("/api/photos/like", {
-        method: nextLiked ? "POST" : "DELETE",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ photo_id: photo.id }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error?.message || payload.message || "Could not update this like.");
-      }
-      setIsLiked(Boolean(payload.data?.is_liked));
-      setLikeCount(Number(payload.data?.like_count ?? 0));
-    } catch (error) {
-      setIsLiked(previous.isLiked);
-      setLikeCount(previous.likeCount);
-      setLikeError(error instanceof Error ? error.message : "Could not update this like.");
-    } finally {
-      setLikeBusy(false);
-    }
-  }
-
-  return (
-    <div className="profile-photo-tile group relative aspect-square overflow-hidden rounded-xl bg-surface-2">
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`Open ${title}`}
-        className="absolute inset-0 h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange"
-      >
-        <img
-          src={photo.thumbnail_url || photo.image_url}
-          alt={title}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-        />
-        {title !== "Community photograph" && (
-          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-12 text-left text-xs font-medium text-white">
-            {title}
-          </span>
-        )}
-      </button>
-
-      <div className="profile-photo-social-overlay" aria-label={`${likeCount} likes`}>
-        {authLoading ? (
-          <span className="profile-photo-like-count"><Heart size={16} /> {likeCount}</span>
-        ) : user ? (
-          <button
-            type="button"
-            onClick={() => void toggleLike()}
-            disabled={likeBusy}
-            aria-label={`${isLiked ? "Unlike" : "Like"} photo, ${likeCount} ${likeCount === 1 ? "like" : "likes"}`}
-            aria-pressed={isLiked}
-            className={`profile-photo-like-count ${isLiked ? "is-liked" : ""}`}
-          >
-            <Heart size={16} fill={isLiked ? "currentColor" : "none"} /> {likeCount}
-          </button>
-        ) : (
-          <Link
-            href={signInUrl}
-            aria-label={`Sign in to like photo, ${likeCount} ${likeCount === 1 ? "like" : "likes"}`}
-            className="profile-photo-like-count"
-          >
-            <Heart size={16} /> {likeCount}
-          </Link>
-        )}
-        {likeError && <span role="alert" className="profile-photo-like-error">{likeError}</span>}
-      </div>
-    </div>
-  );
-}
-
 export function CommunityProfileDetail({ userId }: { userId: string }) {
   const { data: profile, loading, error } = useApi<CommunityProfileDetail>(`/api/portfolios/profiles/${userId}`);
-  const { user, loading: authLoading } = useAuth();
   const availabilityUrl = `/api/availability?photographerId=${userId}&from=${localDateString(new Date())}&to=9999-12-31&limit=6&openOnly=true`;
   const { data: availability, loading: availabilityLoading } = useApi<AvailabilitySlot[] | null>(availabilityUrl);
   const openSlots = (availability ?? []).filter((slot) => slot.is_available);
   const [activePhoto, setActivePhoto] = useState<CommunityProfilePhoto | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const [followState, setFollowState] = useState({ isFollowing: false, followerCount: 0 });
-  const [followBusy, setFollowBusy] = useState(false);
-  const [followError, setFollowError] = useState("");
-
-  useEffect(() => {
-    if (!profile) return;
-    setFollowState({
-      isFollowing: profile.is_following ?? false,
-      followerCount: profile.follower_count ?? 0,
-    });
-  }, [profile]);
-
-  useEffect(() => {
-    if (!profile || authLoading) return;
-    if (!user || user.id === userId) {
-      if (!user) setFollowState((current) => ({ ...current, isFollowing: false }));
-      return;
-    }
-
-    const controller = new AbortController();
-    fetch(`/api/portfolios/profiles/follow?profile_id=${encodeURIComponent(userId)}`, {
-      credentials: "same-origin",
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        const payload = await response.json();
-        return payload.data as { follower_count: number; is_following: boolean } | undefined;
-      })
-      .then((stats) => {
-        if (stats) setFollowState({ isFollowing: stats.is_following, followerCount: stats.follower_count });
-      })
-      .catch(() => {});
-
-    return () => controller.abort();
-  }, [authLoading, profile, user, userId]);
-
   if (loading) {
     return (
       <PageContainer className="section-pad">
@@ -285,7 +120,6 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
   }
 
   const name = profile.full_name?.trim() || "PSR community member";
-  const profileId = profile.id;
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const joined = displayDate(profile.created_at);
   const instagramUrl = safeHttpUrl(profile.instagram_url);
@@ -295,43 +129,6 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
     && profile.is_available !== false
     && !availabilityLoading
     && openSlots.length > 0;
-  const isOwnProfile = user?.id === profile.id;
-  const signInUrl = `/sign-in?next=${encodeURIComponent(`/portfolios/profile/${profile.id}`)}`;
-
-  async function toggleFollow() {
-    if (!user || isOwnProfile || followBusy) return;
-    setFollowError("");
-    setFollowBusy(true);
-    const previous = followState;
-    const nextFollowing = !followState.isFollowing;
-    setFollowState((current) => ({
-      isFollowing: nextFollowing,
-      followerCount: Math.max(0, current.followerCount + (nextFollowing ? 1 : -1)),
-    }));
-
-    try {
-      const response = await fetch("/api/portfolios/profiles/follow", {
-        method: nextFollowing ? "POST" : "DELETE",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile_id: profileId }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload.error?.message || payload.message || "Could not update this follow.");
-      }
-      setFollowState({
-        isFollowing: Boolean(payload.data?.is_following),
-        followerCount: Number(payload.data?.follower_count ?? 0),
-      });
-    } catch (error) {
-      setFollowState(previous);
-      setFollowError(error instanceof Error ? error.message : "Could not update this follow.");
-    } finally {
-      setFollowBusy(false);
-    }
-  }
-
   return (
     <PageContainer className="section-pad">
       <div className="mx-auto max-w-6xl">
@@ -376,25 +173,8 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
                     {ROLE_LABELS[role] ?? role}
                   </span>
                 ))}
-                {!authLoading && !isOwnProfile && (user ? (
-                  <button
-                    type="button"
-                    onClick={() => void toggleFollow()}
-                    disabled={followBusy}
-                    aria-pressed={followState.isFollowing}
-                    className={`min-h-9 rounded-full px-4 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${followState.isFollowing ? "border border-line-border bg-surface-2 text-text hover:border-orange/40" : "bg-orange text-[#14110f] hover:bg-orange-deep"}`}
-                  >
-                    {followBusy ? "Saving…" : followState.isFollowing ? "Following" : "Follow"}
-                  </button>
-                ) : (
-                  <Link href={signInUrl} className="inline-flex min-h-9 items-center rounded-full bg-orange px-4 py-1.5 text-xs font-semibold text-[#14110f] transition hover:bg-orange-deep">
-                    Follow
-                  </Link>
-                ))}
               </div>
             </div>
-
-            {followError && <p role="alert" className="mt-3 text-sm text-orange">{followError}</p>}
 
             {profile.bio && <p className="mt-6 max-w-3xl whitespace-pre-line break-words text-sm leading-7 text-muted sm:text-base">{profile.bio}</p>}
 
@@ -430,10 +210,8 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
               </section>
             )}
 
-            <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-5 border-t line-border pt-5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+            <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-5 border-t line-border pt-5 sm:grid-cols-4 sm:gap-5">
               <div><p className="text-xl font-bold text-text">{profile.photo_count}</p><p className="mt-1 text-xs text-muted">Photos</p></div>
-              <div><p className="text-xl font-bold text-text">{followState.followerCount}</p><p className="mt-1 text-xs text-muted">Followers</p></div>
-              <div><p className="text-xl font-bold text-text">{profile.following_count ?? 0}</p><p className="mt-1 text-xs text-muted">Following</p></div>
               <div><p className="text-xl font-bold text-text">{profile.portfolio_count}</p><p className="mt-1 text-xs text-muted">Portfolios</p></div>
               {profile.location && <div><p className="flex items-center gap-1.5 text-sm font-semibold text-text"><MapPin size={15} className="shrink-0 text-orange" />{profile.location}</p><p className="mt-1 text-xs text-muted">Location</p></div>}
               {joined && <div><p className="text-sm font-semibold text-text">{joined}</p><p className="mt-1 text-xs text-muted">With PSR</p></div>}
@@ -501,12 +279,10 @@ export function CommunityProfileDetail({ userId }: { userId: string }) {
           ) : (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {profile.photos.map((photo) => (
-                <CommunityPhotoTile
-                  key={photo.id}
-                  photo={photo}
-                  profilePath={`/portfolios/profile/${profile.id}`}
-                  onOpen={() => setActivePhoto(photo)}
-                />
+                <button key={photo.id} type="button" onClick={() => setActivePhoto(photo)} className="group relative aspect-square overflow-hidden rounded-xl bg-surface-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange">
+                  <img src={photo.thumbnail_url || photo.image_url} alt={photo.title || "Community photograph"} loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 pt-10 text-left text-xs font-medium text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">{photo.title || "View photo"}</span>
+                </button>
               ))}
             </div>
           )}
