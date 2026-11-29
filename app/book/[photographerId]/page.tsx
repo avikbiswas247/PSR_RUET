@@ -447,9 +447,9 @@ export default function BookPhotographerPage({
   return (
     <div className="min-h-[calc(100vh-92px)] bg-[#090909]">
       <div className="section-pad max-w-[1200px] mx-auto">
-        <div className="flex items-center justify-between mb-10">
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:mb-10 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-[32px] tracking-tight font-bold text-white mb-1">Book a Photography Session</h1>
+            <h1 className="mb-1 text-2xl font-bold tracking-tight text-white sm:text-[32px]">Book a Photography Session</h1>
             <p className="text-muted text-sm">
               Choose a date and time, then confirm your booking request.
             </p>
@@ -461,7 +461,7 @@ export default function BookPhotographerPage({
         </div>
 
         {/* Progress indicator */}
-        <div className="flex items-center gap-4 mb-10">
+        <div className="mb-8 flex flex-wrap items-center gap-2 sm:mb-10 sm:gap-4">
           <div className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-orange/20 bg-orange/5 text-orange text-[10px] font-bold">
             <span>1</span>
             <span className="ml-1">Photographer</span>
@@ -480,11 +480,11 @@ export default function BookPhotographerPage({
 
         {noticeBox}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-12">
           {/* Left column: Photographer summary + Calendar */}
           <div className="lg:col-span-7 space-y-8">
             {/* Photographer summary card */}
-            <div className="p-8 rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110]">
+            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:p-8">
               <div className="flex items-center gap-4 mb-6">
                 <div className="relative">
                   {photographer.avatar_url ? (
@@ -545,8 +545,8 @@ export default function BookPhotographerPage({
             </div>
 
             {/* Calendar */}
-            <div className="p-8 rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110]">
-              <div className="flex items-center justify-between mb-6">
+            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[18px] font-bold text-white">Choose a Date</h2>
                 <div className="flex gap-2">
                   <button
@@ -617,8 +617,8 @@ export default function BookPhotographerPage({
           {/* Right column: Time slots + Booking form */}
           <div className="lg:col-span-5 space-y-8">
             {/* Time slots */}
-            <div className="p-8 rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] sticky top-24">
-              <div className="flex items-center justify-between mb-6">
+            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:sticky lg:top-24 lg:self-start lg:p-8">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[18px] font-bold text-white">Choose a Time</h2>
                 {selectedDate && (
                   <span className="text-[10px] font-bold text-orange uppercase tracking-wider px-2 py-1 rounded-[8px] border border-orange/20 bg-orange/5">
@@ -682,7 +682,7 @@ export default function BookPhotographerPage({
             </div>
 
             {/* Booking form */}
-            <div className="p-8 rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110]">
+            <div className="rounded-[14px] border border-[rgba(255,255,255,0.13)] bg-[#111110] p-5 sm:p-6 lg:p-8">
               <h2 className="text-[18px] font-bold text-white mb-6">Booking Details</h2>
               <form onSubmit={reviewBooking} className="space-y-5">
                 {!reviewing ? <>
