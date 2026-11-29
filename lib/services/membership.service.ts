@@ -1,7 +1,8 @@
 import * as ApplicationRepo from "@/lib/repositories/membership-application.repository";
 import * as MembershipRepo from "@/lib/repositories/membership.repository";
 import * as SiteSettingService from "@/lib/services/site-setting.service";
-import { createMailTransporter } from "@/lib/email/mailer";
+import { sendTransactionalMail } from "@/lib/email/mailer";
+import { escapeEmailHtml, renderBrandedEmail } from "@/lib/email/template";
 import { transaction } from "@/lib/db";
 
 const MEMBERSHIP_PAYMENT_SETTING = "membership_payment";
@@ -85,19 +86,14 @@ export async function submitMembershipApplication(input: {
   });
 }
 
-function escapeHtml(value: string) {
-  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
-  return value.replace(/[&<>"']/g, (character) => entities[character]);
-}
-
 async function sendMembershipApprovalEmail(input: { to: string; fullName: string; memberCode: string }) {
-  const { transporter, from } = createMailTransporter();
-  const baseUrl = process.env.APP_BASE_URL || "https://psr-ruet.vercel.app";
-  const safeName = escapeHtml(input.fullName);
-  const safeCode = escapeHtml(input.memberCode);
-  const html = `<!doctype html><html><body style="margin:0;padding:32px;background:#090909;color:#f4f1ed;font:16px Arial,sans-serif"><main style="max-width:600px;margin:0 auto;padding:32px;border:1px solid #333;border-radius:14px;background:#111110"><img src="${baseUrl}/psr-logo-dark.png" alt="PSR Photographic Society" style="width:220px;max-width:100%;height:auto"><h1 style="margin:28px 0 12px;color:#ff7417">Welcome to PSR</h1><p>Hello ${safeName},</p><p>Your membership application has been approved. We are glad to welcome you to the Photographic Society of RUET.</p><p>Your member code is <strong style="color:#ff7417">${safeCode}</strong>.</p><p style="color:#a29d97">Photographic Society RUET<br>Rajshahi · Bangladesh</p></main></body></html>`;
-  await transporter.sendMail({
-    from,
+  const html = renderBrandedEmail({
+    preheader: "Your PSR membership has been approved.",
+    eyebrow: "Membership",
+    title: "Welcome to PSR",
+    bodyHtml: `<p style="margin:0 0 14px;">Hello ${escapeEmailHtml(input.fullName)},</p><p style="margin:0 0 18px;">Your membership application has been approved. We are glad to welcome you to the Photographic Society RUET.</p><p style="margin:0;padding:13px 15px;border:1px solid #ebe6df;border-radius:6px;background:#f7f5f1;">Your member code: <strong style="color:#e95d08;">${escapeEmailHtml(input.memberCode)}</strong></p>`,
+  });
+  await sendTransactionalMail({
     to: input.to,
     subject: "Your PSR membership is approved",
     text: `Hello ${input.fullName},\n\nYour PSR membership application has been approved. Your member code is ${input.memberCode}.\n\nWelcome to the Photographic Society of RUET.`,

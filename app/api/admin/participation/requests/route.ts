@@ -1,7 +1,76 @@
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { isResponse, requireRole, requireUser } from "@/lib/api/guards";
 import { handleApiError, jsonOk } from "@/lib/api/http";
-import { getForm,listRequests,reviewRequest,selectRequest,selectPhoto,getRequest } from "@/lib/repositories/participation.repository";
-import { createMailTransporter } from "@/lib/email/mailer";
-async function admin(){const user=await requireUser();if(isResponse(user))return user;const denied=requireRole(user,"ADMIN");return denied??user;}
-export async function GET(request:Request){try{const auth=await admin();if(isResponse(auth))return auth;const u=new URL(request.url),form=await getForm(u.searchParams.get("type")||"",u.searchParams.get("targetId")||"");return form?jsonOk(await listRequests(form.id)):jsonOk([]);}catch(e){return handleApiError(e);}}
-export async function PATCH(request:Request){try{const auth=await admin();if(isResponse(auth))return auth;const b=await request.json() as {id?:string;action?:string;selected?:boolean;photoUrl?:string};if(!b.id)return jsonOk({message:"Request id is required."},422);if(b.action==="select"){const updated=await selectRequest(b.id,Boolean(b.selected));return updated?jsonOk(updated):jsonOk({message:"Request not found."},404);}if(b.action==="select-photo"){if(!b.photoUrl||!/^https:\/\//.test(b.photoUrl))return jsonOk({message:"Valid photo URL is required."},422);const updated=await selectPhoto(b.id,b.photoUrl,Boolean(b.selected));return updated?jsonOk(updated):jsonOk({message:"Request not found."},404);}if(b.action!=="accept"&&b.action!=="decline")return jsonOk({message:"Invalid action."},422);const record=await getRequest(b.id);if(!record)return jsonOk({message:"Request not found."},404);const status=b.action==="accept"?"ACCEPTED":"DECLINED";const updated=await reviewRequest(b.id,status);const {transporter,from}=createMailTransporter();const base=process.env.APP_BASE_URL||new URL(request.url).origin;await transporter.sendMail({from,to:record.email,subject:`Registration ${status.toLowerCase()} — PSR`,text:`Hello ${record.full_name},\n\nYour registration request has been ${status.toLowerCase()}.\n\nPhotographic Society RUET`,html:`<div style="max-width:600px;margin:32px auto;padding:32px;background:#111110;color:#f4f1ed;font:16px Arial;border:1px solid #333;border-radius:14px"><img src="${base}/psr-logo-dark.png" alt="PSR Photographic Society" style="width:220px;max-width:100%"><h1 style="color:#ff7417">Registration ${status.toLowerCase()}</h1><p>Hello ${record.full_name}, your registration request has been ${status.toLowerCase()}.</p><p>Photographic Society RUET</p></div>`});return jsonOk(updated);}catch(e){return handleApiError(e);}}
+import {
+  getForm,
+  getRequest,
+  listRequests,
+  reviewRequest,
+  selectPhoto,
+  selectRequest,
+} from "@/lib/repositories/participation.repository";
+import { sendParticipationDecisionEmail } from "@/lib/email/send-participation-decision";
+
+async function admin() {
+  const user = await requireUser();
+  if (isResponse(user)) return user;
+  const denied = requireRole(user, "ADMIN");
+  return denied ?? user;
+}
+
+export async function GET(request: Request) {
+  try {
+    const auth = await admin();
+    if (isResponse(auth)) return auth;
+    const url = new URL(request.url);
+    const form = await getForm(url.searchParams.get("type") || "", url.searchParams.get("targetId") || "");
+    return form ? jsonOk(await listRequests(form.id)) : jsonOk([]);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const auth = await admin();
+    if (isResponse(auth)) return auth;
+    const body = await request.json() as {
+      id?: string;
+      action?: string;
+      selected?: boolean;
+      photoUrl?: string;
+    };
+
+    if (!body.id) return jsonOk({ message: "Request id is required." }, 422);
+
+    if (body.action === "select") {
+      const updated = await selectRequest(body.id, Boolean(body.selected));
+      return updated ? jsonOk(updated) : jsonOk({ message: "Request not found." }, 404);
+    }
+
+    if (body.action === "select-photo") {
+      if (!body.photoUrl || !/^https:\/\//.test(body.photoUrl)) {
+        return jsonOk({ message: "Valid photo URL is required." }, 422);
+      }
+      const updated = await selectPhoto(body.id, body.photoUrl, Boolean(body.selected));
+      return updated ? jsonOk(updated) : jsonOk({ message: "Request not found." }, 404);
+    }
+
+    if (body.action !== "accept" && body.action !== "decline") {
+      return jsonOk({ message: "Invalid action." }, 422);
+    }
+
+    const record = await getRequest(body.id);
+    if (!record) return jsonOk({ message: "Request not found." }, 404);
+
+    const status = body.action === "accept" ? "ACCEPTED" : "DECLINED";
+    const updated = await reviewRequest(body.id, status);
+    await sendParticipationDecisionEmail({
+      to: record.email,
+      fullName: record.full_name,
+      status,
+    });
+    return jsonOk(updated);
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

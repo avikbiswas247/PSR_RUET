@@ -140,16 +140,19 @@ DATABASE_URL=postgresql://... (Neon, sslmode=require)
 DB_POOL_MAX=5
 ```
 
-**Server-only mail (configure for password-reset email):**
+**Server-only transactional mail (account access, bookings, memberships, and participation):**
 ```
 MAIL_HOST=smtp.gmail.com
 MAIL_PORT=465
 MAIL_SECURE=true
 MAIL_USER=the-sending-gmail-address
 MAIL_APP_PASSWORD=Google-App-Password   # Google App Password, 2-Step Verification required
-MAIL_FROM=PSR <the-sending-gmail-address>
-APP_BASE_URL=http://localhost:3000      # production HTTPS URL in deployment
+MAIL_FROM=Photographic Society RUET <the-sending-gmail-address>  # same address or a verified sender alias
+MAIL_REPLY_TO=                          # optional
+APP_BASE_URL=http://localhost:3000      # set to the canonical production HTTPS URL in deployment
 ```
+
+For production inbox delivery, authenticate the sender domain with the SMTP provider's SPF and DKIM DNS records and publish a DMARC policy. See [docs/EMAIL_DELIVERABILITY.md](docs/EMAIL_DELIVERABILITY.md).
 
 **Cloudinary (server-side, already configured):**
 ```

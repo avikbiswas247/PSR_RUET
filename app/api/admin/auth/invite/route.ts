@@ -19,7 +19,8 @@ export async function POST(request: Request) {
     });
     // Send invitation email (best-effort; registration still succeeds if mail fails)
     try {
-      const baseUrl = process.env.APP_BASE_URL || "http://localhost:3000";
+      const baseUrl = process.env.APP_BASE_URL
+        || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : new URL(request.url).origin);
       await sendAdminInvitationEmail({
         to: result.email,
         invitationUrl: `${baseUrl}/admin/auth/register?token=${encodeURIComponent(result.token)}`,

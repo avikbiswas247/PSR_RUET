@@ -24,7 +24,8 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_COOLDOWN_SECONDS = 60;
 const OTP_SEND_RATE_LIMIT_PER_HOUR = 5;
 const INVITATION_TTL_HOURS = 48;
-const OTP_APP_BASE_URL = process.env.APP_BASE_URL || "http://localhost:3000";
+const OTP_APP_BASE_URL = process.env.APP_BASE_URL
+  || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
 /* ============================================
    BOOTSTRAP - First admin creation
