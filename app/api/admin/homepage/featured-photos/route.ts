@@ -16,17 +16,16 @@ export async function PUT(request: Request) {
     const body = await readJson<{ content?: unknown; photos?: unknown }>(request);
     const content = parseHomepagePhotographyContent(body.content ?? { photos: body.photos });
     if (!content) {
-      return jsonError("Add a cover photo and a title, category, and valid image URL for each of the four homepage frames.", 422, "INVALID_FEATURED_PHOTOS");
+      return jsonError("Add valid image URLs for all four carousel slides and complete all four homepage photo frames.", 422, "INVALID_FEATURED_PHOTOS");
     }
 
     const setting = await SiteSettingService.saveSettingByKey({
       key: HOMEPAGE_FEATURED_PHOTOS_KEY,
       value: {
-        heroImage: content.heroImage,
-        heroFocus: content.heroFocus,
+        heroCarousel: content.heroCarousel,
         photos: content.photos,
       },
-      description: "Cover photo, member photographs, and captions shown on the homepage.",
+      description: "Four homepage carousel photographs, member photographs, and captions.",
     });
 
     return jsonOk(setting.value);

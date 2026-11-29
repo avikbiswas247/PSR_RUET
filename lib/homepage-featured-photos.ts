@@ -7,9 +7,13 @@ export interface HomepageFeaturedPhoto {
   focus: HomepageImageFocus;
 }
 
+export interface HomepageHeroSlide {
+  image: string;
+  focus: HomepageImageFocus;
+}
+
 export interface HomepagePhotographyContent {
-  heroImage: string;
-  heroFocus: HomepageImageFocus;
+  heroCarousel: HomepageHeroSlide[];
   photos: HomepageFeaturedPhoto[];
 }
 
@@ -43,8 +47,12 @@ export const DEFAULT_HOMEPAGE_FEATURED_PHOTOS: HomepageFeaturedPhoto[] = [
 ];
 
 export const DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT: HomepagePhotographyContent = {
-  heroImage: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2400&q=90",
-  heroFocus: "center",
+  heroCarousel: [
+    { image: "/image/517438604_1145478680941351_5833980274943356032_n.jpg", focus: "center" },
+    { image: "/image/529764866_1170689731753579_5583540740587798364_n.jpg", focus: "center" },
+    { image: "/image/677582508_1380520850770465_1605536083457501123_n.jpg", focus: "center" },
+    { image: "/image/678629934_1380521207437096_795673214490872316_n.jpg", focus: "center" },
+  ],
   photos: DEFAULT_HOMEPAGE_FEATURED_PHOTOS,
 };
 
@@ -93,21 +101,29 @@ export function parseHomepageFeaturedPhotos(value: unknown): HomepageFeaturedPho
 }
 
 export function parseHomepagePhotographyContent(value: unknown): HomepagePhotographyContent | null {
-  // The first version stored only `photos`. Keep those saved settings working
-  // while adding the administrator-managed cover photograph.
+  // Earlier versions stored only `photos` and one `heroImage`; use the four
+  // bundled society photographs until an administrator saves carousel slides.
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const photos = parseHomepageFeaturedPhotos(record.photos);
   if (!photos) return null;
 
-  const heroImage = record.heroImage === undefined
-    ? DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT.heroImage
-    : normalizeImageUrl(record.heroImage);
-  if (!heroImage) return null;
+  let heroCarousel = DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT.heroCarousel;
+  if (record.heroCarousel !== undefined) {
+    if (!Array.isArray(record.heroCarousel) || record.heroCarousel.length !== 4) return null;
+    const parsedSlides: HomepageHeroSlide[] = [];
+    for (const item of record.heroCarousel) {
+      if (!item || typeof item !== "object") return null;
+      const slide = item as Record<string, unknown>;
+      const image = normalizeImageUrl(slide.image);
+      if (!image) return null;
+      parsedSlides.push({ image, focus: parseImageFocus(slide.focus) });
+    }
+    heroCarousel = parsedSlides;
+  }
 
   return {
-    heroImage,
-    heroFocus: parseImageFocus(record.heroFocus),
+    heroCarousel,
     photos,
   };
 }

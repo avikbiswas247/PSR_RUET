@@ -7,6 +7,7 @@ import {
   DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT,
   parseHomepagePhotographyContent,
   type HomepageFeaturedPhoto,
+  type HomepageHeroSlide,
   type HomepageImageFocus,
   type HomepagePhotographyContent,
 } from "@/lib/homepage-featured-photos";
@@ -39,7 +40,14 @@ export function HomepageFeaturedPhotosEditor() {
     }));
   };
 
-  const uploadImage = async (target: "hero" | number, file: File) => {
+  const updateHeroSlide = (index: number, patch: Partial<HomepageHeroSlide>) => {
+    setContent((current) => ({
+      ...current,
+      heroCarousel: current.heroCarousel.map((slide, slideIndex) => slideIndex === index ? { ...slide, ...patch } : slide),
+    }));
+  };
+
+  const uploadImage = async (area: "hero" | "photo", index: number, file: File) => {
     if (file.size > 10 * 1024 * 1024) {
       setNotice("Choose an image smaller than 10 MB.");
       return;
@@ -49,7 +57,7 @@ export function HomepageFeaturedPhotosEditor() {
       return;
     }
 
-    const targetKey = target === "hero" ? "hero" : `photo-${target}`;
+    const targetKey = `${area}-${index}`;
     setUploadingTarget(targetKey);
     setNotice("");
     try {
@@ -62,9 +70,9 @@ export function HomepageFeaturedPhotosEditor() {
         throw new Error(payload?.error?.message || payload?.message || "Image upload failed.");
       }
 
-      if (target === "hero") setContent((current) => ({ ...current, heroImage: url }));
-      else updatePhoto(target, { image: url });
-      setNotice(`${target === "hero" ? "Cover photo" : `Frame ${target + 1}`} uploaded. Save to publish it on the homepage.`);
+      if (area === "hero") updateHeroSlide(index, { image: url });
+      else updatePhoto(index, { image: url });
+      setNotice(`${area === "hero" ? `Carousel slide ${index + 1}` : `Gallery frame ${index + 1}`} uploaded. Save to publish it on the homepage.`);
     } catch (uploadError) {
       setNotice(uploadError instanceof Error ? uploadError.message : "Image upload failed.");
     } finally {
@@ -100,8 +108,8 @@ export function HomepageFeaturedPhotosEditor() {
     }
   };
 
-  const uploadControl = (target: "hero" | number, label: string) => {
-    const targetKey = target === "hero" ? "hero" : `photo-${target}`;
+  const uploadControl = (area: "hero" | "photo", index: number, label: string) => {
+    const targetKey = `${area}-${index}`;
     const inputId = `homepage-photo-upload-${targetKey}`;
     return (
       <label htmlFor={inputId} className="inline-flex cursor-pointer items-center rounded-md border border-line-border px-3 py-2 text-xs font-semibold text-text transition hover:border-orange hover:text-orange has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
@@ -115,7 +123,7 @@ export function HomepageFeaturedPhotosEditor() {
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
-            if (file) void uploadImage(target, file);
+            if (file) void uploadImage(area, index, file);
           }}
         />
       </label>
@@ -137,7 +145,7 @@ export function HomepageFeaturedPhotosEditor() {
         <div>
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Homepage photography</p>
           <h2 className="text-xl font-bold tracking-tight">Set the society’s visual tone</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Manage the cover and all four member photographs. Fixed crops preserve the page composition; use image focus to keep each subject in frame.</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">Manage the four hero carousel images and all four member photographs. Fixed crops preserve the page composition; use image focus to keep each subject in frame.</p>
         </div>
         <Button type="button" variant="primary" onClick={() => void saveContent()} disabled={editingDisabled}>
           {busy ? "Saving…" : "Publish homepage photos"}
@@ -147,30 +155,40 @@ export function HomepageFeaturedPhotosEditor() {
       {notice && <p className="rounded-lg border border-line-border bg-surface-2 px-4 py-3 text-sm text-text" role="status">{notice}</p>}
       {error && <p className="rounded-lg border border-orange/20 bg-orange/5 px-4 py-3 text-sm text-orange">Could not load saved homepage photos: {error}</p>}
 
-      <article className="grid min-w-0 gap-4 rounded-lg border border-line-border bg-bg p-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(260px,0.9fr)]">
-        <div className="min-w-0">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Cover photograph</h3>
-            <span className="text-[10px] uppercase tracking-wider text-muted">Wide editorial crop</span>
-          </div>
-          <div className="relative aspect-[16/7] overflow-hidden rounded-md border border-line-border bg-surface-2">
-            <img src={content.heroImage} alt="Homepage cover preview" className="h-full w-full object-cover" style={{ objectPosition: content.heroFocus }} />
-            <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Homepage cover</span>
-          </div>
-          <div className="mt-3">{uploadControl("hero", "Upload cover photo")}</div>
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-sm font-bold">Hero carousel</h3>
+          <p className="mt-1 text-xs text-muted">Exactly four photographs rotate across the homepage cover.</p>
         </div>
-        <div className="grid content-start gap-3">
-          <label className="grid gap-1.5 text-xs font-semibold text-muted">
-            Cover image URL
-              <input className={inputClass} value={content.heroImage} disabled={editingDisabled} onChange={(event) => {
-                const heroImage = event.currentTarget.value;
-                setContent((current) => ({ ...current, heroImage }));
-              }} placeholder="HTTPS image URL or /images/photo.jpg" />
-          </label>
-          {focusControl("Cover", content.heroFocus, (heroFocus) => setContent((current) => ({ ...current, heroFocus })))}
-          <p className="text-xs leading-5 text-muted">Choose a strong landscape image. The fixed full-width cover crop, dark overlay, and restrained orange accents keep the headline readable.</p>
+        <div className="grid gap-4 xl:grid-cols-2">
+          {content.heroCarousel.map((slide, index) => (
+            <article key={index} className="grid min-w-0 gap-4 rounded-lg border border-line-border bg-bg p-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+              <div className="min-w-0">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold">Slide {String(index + 1).padStart(2, "0")}</h4>
+                  <span className="text-[10px] uppercase tracking-wider text-muted">Wide cover crop</span>
+                </div>
+                <div className="relative aspect-[16/7] overflow-hidden rounded-md border border-line-border bg-surface-2">
+                  <img src={slide.image} alt={`Homepage carousel slide ${index + 1} preview`} className="h-full w-full object-cover" style={{ objectPosition: slide.focus }} />
+                  <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Carousel preview</span>
+                </div>
+                <div className="mt-3">{uploadControl("hero", index, "Upload slide photo")}</div>
+              </div>
+              <div className="grid content-start gap-3">
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Slide image URL
+                  <input className={inputClass} value={slide.image} disabled={editingDisabled} onChange={(event) => updateHeroSlide(index, { image: event.currentTarget.value })} placeholder="HTTPS image URL or /image/photo.jpg" />
+                </label>
+                {focusControl(`Carousel slide ${index + 1}`, slide.focus, (focus) => updateHeroSlide(index, { focus }))}
+                <p className="text-xs leading-5 text-muted">The full-width image is cropped consistently and darkened behind the headline.</p>
+              </div>
+            </article>
+          ))}
         </div>
-      </article>
+      </div>
+
+      <div>
+        <h3 className="mb-3 text-sm font-bold">Member photo mosaic</h3>
 
       <div className="grid gap-4 xl:grid-cols-2">
         {content.photos.map((photo, index) => (
@@ -184,7 +202,7 @@ export function HomepageFeaturedPhotosEditor() {
                 <img src={photo.image} alt={`${photo.title} homepage preview`} className="h-full w-full object-cover" style={{ objectPosition: photo.focus }} />
                 <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Homepage crop</span>
               </div>
-              <div className="mt-3">{uploadControl(index, "Upload photo")}</div>
+              <div className="mt-3">{uploadControl("photo", index, "Upload photo")}</div>
             </div>
 
             <div className="grid content-start gap-3">
@@ -204,6 +222,7 @@ export function HomepageFeaturedPhotosEditor() {
             </div>
           </article>
         ))}
+      </div>
       </div>
     </section>
   );

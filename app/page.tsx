@@ -17,6 +17,7 @@ const shotClasses = ["home-photo-tall", "", "", "home-photo-wide"];
 
 export default function Home() {
   const [content, setContent] = useState(DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT);
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,16 +34,32 @@ export default function Home() {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setActiveHeroSlide((current) => (current + 1) % content.heroCarousel.length);
+    }, 6500);
+    return () => window.clearInterval(timer);
+  }, [content.heroCarousel.length]);
+
+  const showHeroSlide = (index: number) => {
+    setActiveHeroSlide((index + content.heroCarousel.length) % content.heroCarousel.length);
+  };
+
   return (
     <main className="home-page">
-      <section className="home-hero" id="discover" aria-label="Featured PSR photograph">
-        <img
-          className="home-hero-image"
-          src={content.heroImage}
-          alt="A photograph selected by the Photographic Society of RUET"
-          style={{ objectPosition: content.heroFocus }}
-          fetchPriority="high"
-        />
+      <section className="home-hero" id="discover" role="region" aria-roledescription="carousel" aria-label="Featured photographs from PSR">
+        {content.heroCarousel.map((slide, index) => (
+          <img
+            key={`${slide.image}-${index}`}
+            className={`home-hero-image ${activeHeroSlide === index ? "is-active" : ""}`}
+            src={slide.image}
+            alt={activeHeroSlide === index ? `Photograph ${index + 1} from the Photographic Society of RUET` : ""}
+            aria-hidden={activeHeroSlide !== index}
+            style={{ objectPosition: slide.focus }}
+            fetchPriority={index === 0 ? "high" : "auto"}
+          />
+        ))}
         <div className="home-hero-shade" aria-hidden="true" />
         <div className="home-hero-topline">
           <span>PHOTOGRAPHIC SOCIETY OF RUET</span>
@@ -59,8 +76,25 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="home-hero-caption"><span>01</span><span>THE ART OF PAYING ATTENTION</span></div>
+        <div className="home-hero-caption"><span>THE ART OF PAYING ATTENTION</span></div>
         <a className="home-scroll-cue" href="#society"><span>SCROLL TO EXPLORE</span><i aria-hidden="true" /></a>
+        <div className="home-carousel-controls" role="group" aria-label="Hero photograph controls">
+          <button type="button" className="home-carousel-arrow" aria-label="Previous photograph" onClick={() => showHeroSlide(activeHeroSlide - 1)}>←</button>
+          <div className="home-carousel-dots">
+            {content.heroCarousel.map((slide, index) => (
+              <button
+                key={`${slide.image}-indicator-${index}`}
+                type="button"
+                className={`home-carousel-dot ${activeHeroSlide === index ? "is-active" : ""}`}
+                aria-label={`Show photograph ${index + 1} of ${content.heroCarousel.length}`}
+                aria-pressed={activeHeroSlide === index}
+                onClick={() => showHeroSlide(index)}
+              />
+            ))}
+          </div>
+          <span className="home-carousel-count">{String(activeHeroSlide + 1).padStart(2, "0")} / {String(content.heroCarousel.length).padStart(2, "0")}</span>
+          <button type="button" className="home-carousel-arrow" aria-label="Next photograph" onClick={() => showHeroSlide(activeHeroSlide + 1)}>→</button>
+        </div>
       </section>
 
       <section className="home-society" id="society">
