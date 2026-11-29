@@ -63,9 +63,33 @@ export function getCommunityProfileById(userId: string) {
   return one<CommunityProfile>(`${PROFILE_SELECT} AND u.id = $1 LIMIT 1`, [userId]);
 }
 
-export function listCommunityProfilePhotos(userId: string, limit = 100) {
+export function getCommunityProfileSocialStats(userId: string, viewerId: string | null = null) {
+  return one<Pick<CommunityProfile, "follower_count" | "following_count" | "is_following">>(
+    `SELECT
+       (SELECT COUNT(*)::int FROM user_follows WHERE followed_user_id = $1) AS follower_count,
+       (SELECT COUNT(*)::int FROM user_follows WHERE follower_id = $1) AS following_count,
+       CASE
+         WHEN $2::uuid IS NULL THEN FALSE
+         ELSE EXISTS (
+           SELECT 1 FROM user_follows
+           WHERE followed_user_id = $1 AND follower_id = $2
+         )
+       END AS is_following`,
+    [userId, viewerId],
+  );
+}
+
+export function listCommunityProfilePhotos(userId: string, limit = 100, viewerId: string | null = null) {
   return many<CommunityProfilePhoto>(
-    `SELECT ph.id, ph.title, ph.description, ph.image_url, ph.thumbnail_url, ph.created_at
+    `SELECT ph.id, ph.title, ph.description, ph.image_url, ph.thumbnail_url, ph.created_at,
+       (SELECT COUNT(*)::int FROM photo_likes pl WHERE pl.photo_id = ph.id) AS like_count,
+       CASE
+         WHEN $3::uuid IS NULL THEN FALSE
+         ELSE EXISTS (
+           SELECT 1 FROM photo_likes pl
+           WHERE pl.photo_id = ph.id AND pl.user_id = $3
+         )
+       END AS is_liked
      FROM photos ph
      INNER JOIN users u ON u.id = ph.photographer_id
      WHERE ph.photographer_id = $1
@@ -80,6 +104,21 @@ export function listCommunityProfilePhotos(userId: string, limit = 100) {
        )
      ORDER BY ph.created_at DESC
      LIMIT $2`,
-    [userId, limit],
+    [userId, limit, viewerId],
   );
+}
+
+export async function isPublicCommunityProfile(userId: string) {
+  return (await one<{ exists: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM users u
+       WHERE u.id = $1 AND u.is_active = TRUE AND u.deleted_at IS NULL
+         AND EXISTS (
+           SELECT 1 FROM user_roles ur
+           INNER JOIN roles r ON r.id = ur.role_id
+           WHERE ur.user_id = u.id AND r.name IN (${PUBLIC_PROFILE_ROLES})
+         )
+     ) AS exists`,
+    [userId],
+  ))?.exists ?? false;
 }

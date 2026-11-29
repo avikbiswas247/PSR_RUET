@@ -16,3 +16,4 @@ export * as AdminAuthService from "./admin-auth.service";
 export * as AdminService from "./admin.service";
 export * as PhotographerService from "./photographer.service";
 export * as CommunityProfileService from "./community-profile.service";
+export * as CommunityFollowService from "./community-follow.service";

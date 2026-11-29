@@ -23,6 +23,14 @@ export default function PortfoliosPage() {
           { label: "Portfolios", href: "/portfolios" },
         ]}
       />
+      <header className="mb-8 mt-6 sm:mb-10">
+        <h1 className="text-[clamp(2rem,5vw,3.25rem)] font-semibold leading-tight tracking-tight text-text">
+          Find your people.
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">
+          Explore PSR photographers, alumni, and members. Discover their work and follow the perspectives you love.
+        </p>
+      </header>
       <section>
         {profilesError && (
           <div role="alert" className="mb-6 rounded-xl border border-orange/25 bg-orange/5 p-4 text-sm text-orange-deep">
