@@ -7,18 +7,32 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ height = 40, className = "", preload = false }: BrandLogoProps) {
-  const width = (height * 2156) / 719;
+  const width = (height * 2444) / 1005;
 
   return (
-    <span className={`psr-brand-logo ${className}`} style={{ height, width }}>
+    <span
+      className={`psr-brand-logo ${className}`}
+      style={{ height, width }}
+      role="img"
+      aria-label="PSR Photographic Society logo"
+    >
       <Image
-        src="/psr-logo.png"
-        alt="PSR Photographic Society logo"
+        src="/psr-logo-dark.png"
+        alt=""
+        aria-hidden="true"
         fill
         sizes={`${Math.ceil(width)}px`}
         preload={preload}
+        className="psr-brand-logo-image psr-brand-logo-dark"
       />
-      <span className="psr-brand-logo-ink" aria-hidden="true" />
+      <Image
+        src="/psr-logo-light.png"
+        alt=""
+        aria-hidden="true"
+        fill
+        sizes={`${Math.ceil(width)}px`}
+        className="psr-brand-logo-image psr-brand-logo-light"
+      />
     </span>
   );
 }

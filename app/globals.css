@@ -276,17 +276,23 @@ a {
   object-fit: contain;
 }
 
-.psr-brand-logo-ink,
+.psr-brand-logo-light {
+  display: none;
+}
+
+html[data-theme="light"] .psr-brand-logo-dark {
+  display: none;
+}
+
+html[data-theme="light"] .psr-brand-logo-light {
+  display: block;
+}
+
 .psr-brand-symbol-ink {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background: #000;
-}
-
-.psr-brand-logo-ink {
-  mask: url("/psr-logo-ink-mask.png") center / 100% 100% no-repeat;
-  -webkit-mask: url("/psr-logo-ink-mask.png") center / 100% 100% no-repeat;
 }
 
 .psr-brand-symbol {
