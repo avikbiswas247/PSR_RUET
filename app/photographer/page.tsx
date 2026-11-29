@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { PhotographerProfileMe, PublicBooking, PublicPhoto, PublicPortfolio } from "@/lib/types/public";
 import { dhakaDateString, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 interface AvailabilitySlot {
   id: string;
@@ -18,6 +19,7 @@ function localDateString(date: Date) {
   return dhakaDateString(date);
 }
 export default function PhotographerDashboardPage() {
+  const workspaceBase = useWorkspaceBasePath();
   const { data: profile, loading: profileLoading, error: profileError } =
     useApi<PhotographerProfileMe | null>("/api/photographers/me");
   const { data: portfolios, loading: portfoliosLoading } = useApi<
@@ -42,6 +44,7 @@ export default function PhotographerDashboardPage() {
   const pendingCount = bookingList.filter(
     (b) => b.status === "PENDING"
   ).length;
+  const isCommitteeWorkspace = workspaceBase === "/committee";
 
   if (loading) {
     return (
@@ -82,11 +85,11 @@ export default function PhotographerDashboardPage() {
 
       {!hasProfile && (
         <div className="p-6 rounded-sm border line-border bg-surface mb-6">
-          <h2 className="text-lg font-bold mb-2">Complete your photographer profile</h2>
+          <h2 className="text-lg font-bold mb-2">Complete your {isCommitteeWorkspace ? "workspace" : "photographer"} profile</h2>
           <p className="text-muted text-sm mb-4">
-            Add your title, bio, and contact details so clients can find and book you.
+            Add your title, bio, and contact details so people can learn about your work.
           </p>
-          <Link href="/photographer/profile" className="button button-primary">
+          <Link href={`${workspaceBase}/profile`} className="button button-primary">
             Set up my profile
           </Link>
         </div>
@@ -117,7 +120,7 @@ export default function PhotographerDashboardPage() {
             <h2 className="text-lg font-bold">Upcoming availability</h2>
             <p className="mt-1 text-xs text-muted">Available times clients can request in the future.</p>
           </div>
-          <Link href="/photographer/availability" className="text-xs font-bold text-orange hover:underline">Manage slots</Link>
+          <Link href={`${workspaceBase}/availability`} className="text-xs font-bold text-orange hover:underline">Manage slots</Link>
         </div>
         {(availability ?? []).filter((slot) => slot.is_available).length === 0 ? (
           <p className="text-sm text-muted">No upcoming slots are open for booking.</p>
@@ -138,7 +141,7 @@ export default function PhotographerDashboardPage() {
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-[20px] font-bold">Recent booking requests</h2>
             <Link
-              href="/photographer/bookings"
+              href={`${workspaceBase}/bookings`}
               className="text-xs font-bold text-orange hover:underline"
             >
               View all &rarr;
@@ -180,17 +183,17 @@ export default function PhotographerDashboardPage() {
         </div>
         <div className="lg:col-span-1">
           <div className="space-y-4">
-            <Link href="/photographer/profile" className="button button-primary w-full">
+            <Link href={`${workspaceBase}/profile`} className="button button-primary w-full">
               Edit my profile
             </Link>
-            <Link href="/photographer/portfolio" className="button button-outline w-full">
+            <Link href={`${workspaceBase}/portfolio`} className="button button-outline w-full">
               Manage portfolio
             </Link>
-            <Link href="/photographer/availability" className="button button-outline w-full">
+            <Link href={`${workspaceBase}/availability`} className="button button-outline w-full">
               Set availability
             </Link>
             {pendingCount > 0 && (
-              <Link href="/photographer/bookings" className="button button-quiet w-full">
+              <Link href={`${workspaceBase}/bookings`} className="button button-quiet w-full">
                 Respond to {pendingCount} requests
               </Link>
             )}

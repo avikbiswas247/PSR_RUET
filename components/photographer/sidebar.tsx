@@ -22,7 +22,7 @@ export function PhotographerSidebar({
   const router = useRouter();
   const pathname = usePathname();
   const clientActive = items.find(
-    (item) => pathname === item.href || (item.href !== "/photographer" && pathname.startsWith(`${item.href}/`))
+    (item) => pathname === item.href || (item.href !== "/photographer" && item.href !== "/committee" && pathname.startsWith(`${item.href}/`))
   )?.key ?? active;
 
   const handleSignOut = async () => {

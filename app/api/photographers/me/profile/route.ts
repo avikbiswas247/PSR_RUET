@@ -1,5 +1,5 @@
 import { ProfileService } from "@/lib/services";
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { requireUser, requireAnyRole, isResponse } from "@/lib/api/guards";
 import { handleApiError, jsonError, jsonOk, readJson } from "@/lib/api/http";
 
 type Body = {
@@ -34,7 +34,7 @@ function validateBody(body: Body): Record<string, string> | null {
 export async function POST(request: Request) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const body = await readJson<Body>(request);
     // avatar_url is stored on the users table via /api/users/me, not on
     // photographer_profiles (no such DB column). Strip it here.
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const body = await readJson<Body>(request);
     const { avatarUrl: _unusedAvatarUrl, ...profileBody } = body;
     void _unusedAvatarUrl;

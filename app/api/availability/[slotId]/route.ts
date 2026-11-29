@@ -1,5 +1,5 @@
 import { AvailabilityService } from "@/lib/services";
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { requireUser, requireAnyRole, isResponse } from "@/lib/api/guards";
 import { jsonError, jsonOk } from "@/lib/api/http";
 import { AvailabilityServiceError } from "@/lib/services/availability.service";
 
@@ -19,7 +19,7 @@ function handleAvailabilityApiError(error: unknown) {
 export async function PATCH(request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const { slotId } = await context.params;
     if (!UUID_REGEX.test(slotId)) return jsonError("Invalid availability slot ID.", 400, "INVALID_SLOT_ID");
     let body: Body;

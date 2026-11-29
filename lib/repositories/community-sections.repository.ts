@@ -28,7 +28,7 @@ export function listGalleryPhotos(limit = 60, offset = 0) {
      FROM photos p
      INNER JOIN users u ON u.id = p.photographer_id
      WHERE p.visibility = 'PUBLIC' AND u.is_active = TRUE AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
-       AND EXISTS (SELECT 1 FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name = 'PHOTOGRAPHER')
+       AND EXISTS (SELECT 1 FROM user_roles ur INNER JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.name IN ('PHOTOGRAPHER', 'COMMITTEE_MEMBER'))
      ORDER BY p.created_at DESC, p.id LIMIT $1 OFFSET $2`,
     [limit, offset],
   );

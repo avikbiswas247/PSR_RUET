@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useTheme } from "@/components/providers/theme-provider";
 import { Button } from "@/components/ui/button";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 export default function PhotographerSettingsPage() {
+  const workspaceBase = useWorkspaceBasePath();
   const { theme, setTheme } = useTheme();
 
   return (
@@ -30,8 +32,8 @@ export default function PhotographerSettingsPage() {
         <div className="pt-6 border-t line-border">
           <h2 className="text-[20px] font-bold mb-4">Account</h2>
           <p className="text-muted text-sm mb-4">
-            Manage your photographer profile at{" "}
-            <Link href="/photographer/profile" className="text-orange hover:underline font-bold">
+            Manage your workspace profile at{" "}
+            <Link href={`${workspaceBase}/profile`} className="text-orange hover:underline font-bold">
               My Profile
             </Link>
           </p>

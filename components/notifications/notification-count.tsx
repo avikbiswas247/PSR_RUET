@@ -81,7 +81,7 @@ export function WorkspaceMobileNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return <nav aria-label="Workspace navigation" className="flex min-w-0 gap-1 overflow-x-auto lg:hidden">
     {items.map((item) => {
-      const active = pathname === item.href || (item.href !== "/account" && item.href !== "/photographer" && pathname.startsWith(`${item.href}/`));
+      const active = pathname === item.href || (item.href !== "/account" && item.href !== "/photographer" && item.href !== "/committee" && pathname.startsWith(`${item.href}/`));
       return <Link key={item.key} href={item.href} aria-current={active ? "page" : undefined} className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold ${active ? "bg-orange/10 text-orange" : "text-muted hover:bg-surface-2 hover:text-text"}`}>
         <span aria-hidden="true">{item.icon}</span>{item.label}{item.href.endsWith("/notifications") && <NotificationCountBadge />}
       </Link>;

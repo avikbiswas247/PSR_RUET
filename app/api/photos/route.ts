@@ -31,12 +31,12 @@ export async function GET(request: Request) {
       }
       const owner = await getUserById(profile.user_id);
       if (!owner || !owner.is_active || owner.deleted_at || !owner.email_verified_at) return jsonOk([]);
-      const photos = user?.id === profile.user_id && (user.roles.includes("PHOTOGRAPHER") || user.roles.includes("ALUMNI"))
+      const photos = user?.id === profile.user_id && (user.roles.includes("PHOTOGRAPHER") || user.roles.includes("ALUMNI") || user.roles.includes("COMMITTEE_MEMBER"))
         ? await PhotoService.listMyPhotos(profile.user_id, limit, offset)
         : await PhotoService.listPublicPhotosForPhotographer(profile.user_id, limit, offset);
       return jsonOk(photos);
     }
-    if (user && (user.roles.includes("PHOTOGRAPHER") || user.roles.includes("ALUMNI"))) {
+    if (user && (user.roles.includes("PHOTOGRAPHER") || user.roles.includes("ALUMNI") || user.roles.includes("COMMITTEE_MEMBER"))) {
       const photos = await PhotoService.listMyPhotos(user.id, limit, offset);
       return jsonOk(photos);
     }
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    if (!auth.roles.some((role) => ["PHOTOGRAPHER", "ALUMNI"].includes(role))) return jsonOk({ message: "Photographer or alumni access is required." }, 403);
+    if (!auth.roles.some((role) => ["PHOTOGRAPHER", "ALUMNI", "COMMITTEE_MEMBER"].includes(role))) return jsonOk({ message: "Photographer, alumni, or committee access is required." }, 403);
     const body = await readJson<Body>(request);
     if (!body.title || !body.imageUrl) return jsonOk({ message: "title and imageUrl are required." }, 422);
     const photo = await PhotoService.publishPhoto({

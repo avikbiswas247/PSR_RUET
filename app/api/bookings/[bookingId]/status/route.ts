@@ -14,7 +14,7 @@ export async function PATCH(request: Request, context: Context) {
     const body = await readBookingJson<Body>(request);
     const allowed = ["ACCEPTED", "CONFIRMED", "REJECTED", "CANCELLED", "COMPLETED"] as const;
     if (!body.status || !allowed.includes(body.status)) return jsonError("Choose a valid booking status.", 422, "INVALID_STATUS");
-    if (!auth.roles.some((role) => ["CLIENT", "PHOTOGRAPHER", "ADMIN"].includes(role))) {
+    if (!auth.roles.some((role) => ["CLIENT", "PHOTOGRAPHER", "COMMITTEE_MEMBER", "ADMIN"].includes(role))) {
       return jsonError("This account cannot update bookings.", 403, "FORBIDDEN");
     }
     return jsonOk(await BookingService.setBookingStatus({ bookingId, actorUserId: auth.id, actorRoles: auth.roles, status: body.status }));

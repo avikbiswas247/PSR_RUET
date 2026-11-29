@@ -1,5 +1,5 @@
 import { PortfolioService } from "@/lib/services";
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { requireUser, requireAnyRole, isResponse } from "@/lib/api/guards";
 import { handleApiError, jsonOk, readJson } from "@/lib/api/http";
 
 type Context = { params: Promise<{ portfolioId: string }> };
@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: Context) {
 export async function PATCH(request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const { portfolioId } = await context.params;
     const body = await readJson<Body>(request);
     return jsonOk(await PortfolioService.updatePhotographerPortfolio({
@@ -28,7 +28,7 @@ export async function PATCH(request: Request, context: Context) {
 export async function DELETE(_request: Request, context: Context) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     const { portfolioId } = await context.params;
     return jsonOk({ deleted: await PortfolioService.deletePhotographerPortfolio({ portfolioId, authenticatedPhotographerId: auth.id }) });
   } catch (error) { return handleApiError(error); }

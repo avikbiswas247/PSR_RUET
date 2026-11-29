@@ -6,9 +6,17 @@ import { PhotographerSidebar } from "@/components/photographer/sidebar";
 import { NotificationCountProvider, WorkspaceMobileNav } from "@/components/notifications/notification-count";
 
 const sidebarItems = [
-  { href: "/committee/dashboard", label: "Dashboard", key: "dashboard", icon: "◫" },
-  { href: "/committee/tickets", label: "Tickets", key: "tickets", icon: "▤" },
-  { href: "/committee", label: "Committee directory", key: "directory", icon: "◎" },
+  { href: "/committee/dashboard", label: "Dashboard", key: "dashboard", icon: "\u25eb" },
+  { href: "/committee/profile", label: "My Profile", key: "profile", icon: "\u25c9" },
+  { href: "/committee/portfolio", label: "Portfolio", key: "portfolio", icon: "\u25a6" },
+  { href: "/committee/photos", label: "Photos", key: "photos", icon: "\u25a7" },
+  { href: "/committee/availability", label: "Availability", key: "availability", icon: "\u25f7" },
+  { href: "/committee/bookings", label: "Bookings", key: "bookings", icon: "\u25a4" },
+  { href: "/committee/messages", label: "Messages", key: "messages", icon: "\u2709" },
+  { href: "/committee/notifications", label: "Notifications", key: "notifications", icon: "\u25ce" },
+  { href: "/committee/tickets", label: "Tickets", key: "tickets", icon: "\u2637" },
+  { href: "/committee/members", label: "Committee directory", key: "directory", icon: "\u2667" },
+  { href: "/committee/settings", label: "Settings", key: "settings", icon: "\u2699" },
 ];
 
 export default function CommitteeWorkspaceLayoutClient({ children }: { children: React.ReactNode }) {

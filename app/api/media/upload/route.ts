@@ -6,8 +6,8 @@ export async function POST(request: Request) {
     const contentLength = Number(request.headers.get("content-length") ?? 0);
     if (contentLength > 11 * 1024 * 1024) return NextResponse.json({ success: false, error: { message: "Upload request exceeds the 10 MB image limit." } }, { status: 413 });
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    if (!auth.roles.some((role) => ["CLIENT", "PHOTOGRAPHER", "ALUMNI", "ADMIN"].includes(role))) {
-      return NextResponse.json({ success: false, error: { message: "A client, photographer, alumni, or administrator account is required to upload images." } }, { status: 403 });
+    if (!auth.roles.some((role) => ["CLIENT", "PHOTOGRAPHER", "ALUMNI", "COMMITTEE_MEMBER", "ADMIN"].includes(role))) {
+      return NextResponse.json({ success: false, error: { message: "A client, photographer, alumni, committee, or administrator account is required to upload images." } }, { status: 403 });
     }
     const form = await request.formData(); const file = form.get("file");
     if (!(file instanceof File)) return NextResponse.json({ success: false, error: { message: "A file field is required." } }, { status: 422 });

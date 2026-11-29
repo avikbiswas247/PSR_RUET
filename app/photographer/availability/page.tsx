@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PhotographerProfileMe } from "@/lib/types/public";
 import { useApi } from "@/lib/hooks/use-api";
 import { dhakaIsoDate, formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 interface AvailabilitySlot {
   id: string;
@@ -19,6 +20,7 @@ interface AvailabilitySlot {
 }
 
 export default function PhotographerAvailabilityPage() {
+  const workspaceBase = useWorkspaceBasePath();
   const { data: profile, loading: profileLoading } = useApi<PhotographerProfileMe | null>(
     "/api/photographers/me"
   );
@@ -128,9 +130,9 @@ export default function PhotographerAvailabilityPage() {
   if (!photographerId) {
     return (
       <EmptyState
-        title="Photographer profile required"
-        description="Set up your photographer profile to manage availability."
-        action={{ label: "Set up profile", href: "/photographer/profile" }}
+        title="Workspace profile required"
+        description="Set up your profile to manage availability."
+        action={{ label: "Set up profile", href: `${workspaceBase}/profile` }}
       />
     );
   }

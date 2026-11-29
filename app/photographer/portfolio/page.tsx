@@ -7,8 +7,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { PublicPortfolio } from "@/lib/types/public";
 import Link from "next/link";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 export default function PhotographerPortfolioPage() {
+  const workspaceBase = useWorkspaceBasePath();
   const { data, loading, error } = useApi<PublicPortfolio[] | null>(
     "/api/portfolios"
   );
@@ -73,7 +75,7 @@ export default function PhotographerPortfolioPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-[32px] tracking-tight font-bold">Portfolio</h1>
-        <Link href="/photographer/photos" className="button button-outline">
+        <Link href={`${workspaceBase}/photos`} className="button button-outline">
           Manage photos
         </Link>
       </div>

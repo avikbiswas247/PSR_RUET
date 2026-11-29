@@ -8,12 +8,14 @@ import { PublicBooking } from "@/lib/types/public";
 import { notFound } from "next/navigation";
 import { BookingStatusBadge } from "@/components/bookings/booking-status-badge";
 import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 export default function PhotographerBookingDetailPage({
   params,
 }: {
   params: Promise<{ bookingId: string }>;
 }) {
+  const workspaceBase = useWorkspaceBasePath();
   const { bookingId } = use(params);
   const { data, loading, error } = useApi<PublicBooking | null>(
     `/api/bookings/${bookingId}`
@@ -61,7 +63,7 @@ export default function PhotographerBookingDetailPage({
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-[32px] tracking-tight font-bold">Booking Details</h1>
-        <Link href="/photographer/bookings" className="text-xs font-bold text-muted hover:text-orange">
+        <Link href={`${workspaceBase}/bookings`} className="text-xs font-bold text-muted hover:text-orange">
           &larr; Back to bookings
         </Link>
       </div>
@@ -200,7 +202,7 @@ export default function PhotographerBookingDetailPage({
       <div className="p-6 rounded-sm border line-border bg-surface">
         <h2 className="text-[20px] font-bold mb-4">Conversation</h2>
         <Link
-            href={`/photographer/bookings/${bookingId}/messages`}
+            href={`${workspaceBase}/bookings/${bookingId}/messages`}
           className="button button-primary w-full"
         >
           Send &amp; read messages

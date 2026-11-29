@@ -125,7 +125,7 @@ export async function resolveActivePhotographer(client: DatabaseClient, photogra
        AND EXISTS (
          SELECT 1 FROM user_roles ur
          INNER JOIN roles r ON r.id = ur.role_id
-         WHERE ur.user_id = pp.user_id AND r.name = 'PHOTOGRAPHER'
+         WHERE ur.user_id = pp.user_id AND r.name IN ('PHOTOGRAPHER', 'COMMITTEE_MEMBER')
        )
      ORDER BY CASE WHEN pp.user_id = $1 THEN 0 ELSE 1 END
      LIMIT 1`,

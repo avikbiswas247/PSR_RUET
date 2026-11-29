@@ -9,6 +9,7 @@ export interface SendBookingRequestEmailInput {
   clientName: string;
   clientEmail: string | null;
   bookingId: string;
+  workspacePath?: "/photographer" | "/committee";
   bookingNumber: string;
   title: string;
   message: string;
@@ -54,7 +55,7 @@ function formattedDate(value: string) {
 
 export async function sendBookingRequestEmail(input: SendBookingRequestEmailInput) {
   const { transporter, from } = createMailTransporter();
-  const bookingUrl = new URL(`/photographer/bookings/${encodeURIComponent(input.bookingId)}`, appBaseUrl()).toString();
+  const bookingUrl = new URL(`${input.workspacePath || "/photographer"}/bookings/${encodeURIComponent(input.bookingId)}`, appBaseUrl()).toString();
   const safe = {
     photographerName: escapeHtml(input.photographerName),
     photographerTitle: input.photographerTitle ? escapeHtml(input.photographerTitle) : "",

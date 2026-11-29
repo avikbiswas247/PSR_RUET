@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useApi } from "@/lib/hooks/use-api";
 import { PublicBooking } from "@/lib/types/public";
 import { formatDhakaDate, formatDhakaTime } from "@/lib/utils/dhaka-time";
+import { useWorkspaceBasePath } from "@/lib/hooks/use-workspace-base";
 
 const FILTERS = ["ALL", "PENDING", "ACCEPTED", "CONFIRMED", "REJECTED", "CANCELLED", "COMPLETED"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -16,6 +17,7 @@ function displayDate(value: string | Date) {
 }
 
 export default function PhotographerBookingsPage() {
+  const workspaceBase = useWorkspaceBasePath();
   const { data, loading, error } = useApi<PublicBooking[] | null>("/api/bookings?scope=photographer&limit=100");
   const [filter, setFilter] = useState<Filter>("ALL");
   const bookings = useMemo(() => loading ? [] : (data ?? []), [data, loading]);
@@ -34,7 +36,7 @@ export default function PhotographerBookingsPage() {
         {FILTERS.map((status) => <button key={status} type="button" onClick={() => setFilter(status)} aria-pressed={filter === status} className={`rounded-full border px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${filter === status ? "border-orange bg-orange/10 text-orange" : "border-line-border text-muted hover:border-orange hover:text-orange"}`}>{status === "ALL" ? "All" : status.toLowerCase()}</button>)}
       </div>
       {visibleBookings.length === 0 ? (
-        <EmptyState title={bookings.length === 0 ? "No booking requests yet" : `No ${filter.toLowerCase()} bookings`} description={bookings.length === 0 ? "Client requests will appear here when they choose one of your available slots." : "Choose another filter to view your booking requests."} action={bookings.length === 0 ? { label: "Manage availability", href: "/photographer/availability" } : undefined} />
+        <EmptyState title={bookings.length === 0 ? "No booking requests yet" : `No ${filter.toLowerCase()} bookings`} description={bookings.length === 0 ? "Client requests will appear here when they choose one of your available slots." : "Choose another filter to view your booking requests."} action={bookings.length === 0 ? { label: "Manage availability", href: `${workspaceBase}/availability` } : undefined} />
       ) : (
         <div className="space-y-4">
           {visibleBookings.map((booking) => (
@@ -52,7 +54,7 @@ export default function PhotographerBookingsPage() {
               </dl>
               {booking.description && <p className="mt-4 line-clamp-2 text-sm text-muted">{booking.description}</p>}
               <p className="mt-3 text-[10px] uppercase tracking-wider text-muted">Requested {new Date(booking.created_at).toLocaleString(undefined, { timeZone: "Asia/Dhaka" })} · Dhaka time</p>
-              <div className="mt-5 flex justify-end border-t line-border pt-4"><Link href={`/photographer/bookings/${booking.id}`} className="text-xs font-bold text-orange hover:underline">Review request and client profile →</Link></div>
+              <div className="mt-5 flex justify-end border-t line-border pt-4"><Link href={`${workspaceBase}/bookings/${booking.id}`} className="text-xs font-bold text-orange hover:underline">Review request and client profile →</Link></div>
             </article>
           ))}
         </div>

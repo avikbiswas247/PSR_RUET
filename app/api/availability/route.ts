@@ -1,5 +1,5 @@
 import { AvailabilityService } from "@/lib/services";
-import { requireUser, requireRole, isResponse } from "@/lib/api/guards";
+import { requireUser, requireAnyRole, isResponse } from "@/lib/api/guards";
 import { jsonError, jsonOk } from "@/lib/api/http";
 import { AvailabilityServiceError } from "@/lib/services/availability.service";
 
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const auth = await requireUser(); if (isResponse(auth)) return auth;
-    const denied = requireRole(auth, "PHOTOGRAPHER"); if (denied) return denied;
+    const denied = requireAnyRole(auth, ["PHOTOGRAPHER", "COMMITTEE_MEMBER"]); if (denied) return denied;
     let body: Body;
     try {
       const parsed: unknown = await request.json();

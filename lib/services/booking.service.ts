@@ -7,6 +7,7 @@ import * as NotificationRepo from "@/lib/repositories/notification.repository";
 import * as UserRepo from "@/lib/repositories/user.repository";
 import * as ClientProfileRepo from "@/lib/repositories/client-profile.repository";
 import * as PhotographerProfileRepo from "@/lib/repositories/photographer-profile.repository";
+import * as RoleRepo from "@/lib/repositories/role.repository";
 import { sendBookingRequestEmail } from "@/lib/email/send-booking-request";
 
 export class BookingServiceError extends Error {
@@ -125,11 +126,12 @@ export async function requestBooking(input: {
   });
 
   const clientUser = await UserRepo.getUserById(input.authenticatedClientId).catch(() => null);
+  const photographerWorkspace = await providerWorkspacePath(booking.photographer_id);
   await notifyBookingParticipant(booking.photographer_id, {
     title: "New Booking Request",
     message: `${clientUser?.full_name ?? "A client"} requested ${title} for ${input.bookingDate}. Booking ${booking.booking_number}.`,
     type: "booking_request",
-    linkUrl: `/photographer/bookings/${booking.id}`,
+    linkUrl: `${photographerWorkspace}/bookings/${booking.id}`,
   }, booking.id);
 
   const [photographerUser, photographerProfile] = await Promise.all([
@@ -144,6 +146,7 @@ export async function requestBooking(input: {
         clientName: clientUser?.full_name || "A client",
         clientEmail: clientUser?.email || null,
         bookingId: booking.id,
+        workspacePath: photographerWorkspace,
         bookingNumber: booking.booking_number,
         title: booking.title || title,
         message: booking.description || description,
@@ -181,6 +184,11 @@ async function notifyBookingParticipant(userId: string, notification: { title: s
   }
 }
 
+async function providerWorkspacePath(userId: string): Promise<"/photographer" | "/committee"> {
+  const roles = await RoleRepo.getUserRoles(userId).catch(() => []);
+  return roles.some((role) => role.name === "COMMITTEE_MEMBER") ? "/committee" : "/photographer";
+}
+
 export async function setBookingStatus(input: {
   bookingId: string;
   actorUserId: string;
@@ -193,7 +201,7 @@ export async function setBookingStatus(input: {
 
     const isAdmin = input.actorRoles.includes("ADMIN");
     const isClient = booking.client_id === input.actorUserId && input.actorRoles.includes("CLIENT");
-    const isPhotographer = booking.photographer_id === input.actorUserId && input.actorRoles.includes("PHOTOGRAPHER");
+    const isPhotographer = booking.photographer_id === input.actorUserId && input.actorRoles.some((role) => ["PHOTOGRAPHER", "COMMITTEE_MEMBER"].includes(role));
     if (!isAdmin && !isClient && !isPhotographer) throw new BookingServiceError("You are not allowed to update this booking.", "FORBIDDEN");
     if (!VALID_TRANSITIONS[booking.status]?.includes(input.status)) {
       throw new BookingServiceError("This booking status cannot be changed to that value.", "INVALID_TRANSITION");
@@ -221,11 +229,15 @@ export async function setBookingStatus(input: {
     CANCELLED: "Booking cancelled",
     COMPLETED: "Session marked complete",
   };
-  await Promise.all(result.recipientIds.map((recipientId) => notifyBookingParticipant(recipientId, {
-    title: titleByStatus[input.status],
-    message: `Booking ${result.booking.booking_number} for ${result.booking.title ?? "your session"} is now ${input.status.toLowerCase()}.`,
-    linkUrl: `${recipientId === result.booking.photographer_id ? "/photographer" : "/account"}/bookings/${result.booking.id}`,
-  }, result.booking.id)));
+  await Promise.all(result.recipientIds.map(async (recipientId) => {
+    const recipientIsProvider = recipientId === result.booking.photographer_id;
+    const basePath = recipientIsProvider ? await providerWorkspacePath(recipientId) : "/account";
+    return notifyBookingParticipant(recipientId, {
+      title: titleByStatus[input.status],
+      message: `Booking ${result.booking.booking_number} for ${result.booking.title ?? "your session"} is now ${input.status.toLowerCase()}.`,
+      linkUrl: `${basePath}/bookings/${result.booking.id}`,
+    }, result.booking.id);
+  }));
   return result.booking;
 }
 
@@ -242,11 +254,12 @@ export async function sendBookingMessage(input: { bookingId: string; authenticat
   const recipientId = booking.client_id === input.authenticatedUserId ? booking.photographer_id : booking.client_id;
   const sender = await UserRepo.getUserById(input.authenticatedUserId).catch(() => null);
   const recipientIsPhotographer = recipientId === booking.photographer_id;
+  const recipientBasePath = recipientIsPhotographer ? await providerWorkspacePath(recipientId) : "/account";
   await notifyBookingParticipant(recipientId, {
     title: "New booking message",
     message: `${sender?.full_name ?? "A participant"} sent a message about booking ${booking.booking_number}.`,
     type: "booking_message",
-    linkUrl: `${recipientIsPhotographer ? "/photographer" : "/account"}/bookings/${booking.id}/messages`,
+    linkUrl: `${recipientBasePath}/bookings/${booking.id}/messages`,
   }, booking.id);
   return savedMessage;
 }

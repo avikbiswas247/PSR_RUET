@@ -16,9 +16,10 @@ export async function GET(request: Request) {
       location: url.searchParams.get("location") || undefined,
       availableOnly: url.searchParams.get("availableOnly") === "true",
     });
-    const filtered = photographers.filter((p) =>
-      (p.roles ?? []).some((role) => ALLOWED_ROLES.has(role))
-    );
+    const filtered = photographers.filter((p) => {
+      const roles = p.roles ?? [];
+      return roles.some((role) => ALLOWED_ROLES.has(role)) || (roles.includes("COMMITTEE_MEMBER") && p.is_available);
+    });
     return jsonOk(filtered);
   } catch (error) { return handleApiError(error); }
 }
