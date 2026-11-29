@@ -135,14 +135,14 @@ export default function Home() {
                 <img src={photo.image} alt={photo.title} loading="lazy" decoding="async" style={{ objectPosition: photo.focus }} />
                 <span className="home-field-index">0{index + 1}</span>
               </div>
-              <figcaption>
-                <div>
+              <figcaption className="home-field-caption">
+                <div className="home-field-caption-copy">
                   <h3>{photo.title}</h3>
                   <p>{photo.caption}</p>
                 </div>
                 {photo.credit && (photo.creditUrl
-                  ? <a href={photo.creditUrl} target="_blank" rel="noreferrer">{photo.credit}</a>
-                  : <span>{photo.credit}</span>)}
+                  ? <a className="home-field-credit" href={photo.creditUrl} target="_blank" rel="noreferrer">{photo.credit}</a>
+                  : <span className="home-field-credit">{photo.credit}</span>)}
               </figcaption>
             </figure>
           ))}

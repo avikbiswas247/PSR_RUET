@@ -3152,11 +3152,17 @@ p {
 }
 
 .home-field-card figcaption {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 18px;
   padding-top: 16px;
+  text-align: left;
+}
+
+.home-field-caption-copy {
+  min-width: 0;
+  text-align: left;
 }
 
 .home-field-card h3 {
@@ -3164,6 +3170,7 @@ p {
   font-size: 14px;
   font-weight: 650;
   letter-spacing: -0.025em;
+  text-align: left;
 }
 
 .home-field-card figcaption p {
@@ -3172,17 +3179,18 @@ p {
   color: var(--color-muted);
   font-size: 11px;
   line-height: 1.7;
+  text-align: left;
 }
 
-.home-field-card figcaption > :last-child {
-  flex: none;
+.home-field-credit {
+  max-width: 180px;
   color: var(--color-muted);
   font-size: 8px;
   letter-spacing: 0.05em;
   text-align: right;
 }
 
-.home-field-card figcaption a:hover {
+.home-field-credit:hover {
   color: var(--color-orange);
 }
 
@@ -3280,10 +3288,17 @@ p {
 
   .home-field-card figcaption {
     padding-top: 12px;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-field-card figcaption p,
-  .home-field-card figcaption > :last-child {
+  .home-field-card figcaption p {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .home-field-card .home-field-credit {
     display: none;
   }
 }
