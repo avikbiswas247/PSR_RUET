@@ -299,9 +299,27 @@ export default function BookPhotographerPage({
 
   const reviewBooking = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selectedSlot || !formData.title.trim() || !formData.description.trim() || !formData.photographyType) {
-      setNotice("Choose a slot, session title, service, and booking message before reviewing.");
+    if (!selectedSlot) {
+      setNotice("Choose an available time slot before reviewing your booking.");
       setNoticeType("error");
+      return;
+    }
+    if (!formData.photographyType) {
+      setNotice("Choose a photography service before reviewing your booking.");
+      setNoticeType("error");
+      document.getElementById("photographyType")?.focus();
+      return;
+    }
+    if (!formData.title.trim()) {
+      setNotice("Enter a session title before reviewing your booking.");
+      setNoticeType("error");
+      document.getElementById("sessionTitle")?.focus();
+      return;
+    }
+    if (!formData.description.trim()) {
+      setNotice("Add a message for the photographer before reviewing your booking.");
+      setNoticeType("error");
+      document.getElementById("bookingMessage")?.focus();
       return;
     }
     if (formData.budget && (!Number.isFinite(Number(formData.budget)) || Number(formData.budget) < 0)) {
@@ -369,8 +387,6 @@ export default function BookPhotographerPage({
       submitRef.current = false;
     }
   };
-
-  const canBook = !!selectedSlot && !!formData.title.trim() && !!formData.description.trim() && !!formData.photographyType && !busy;
 
   // Loading state
   if (authLoading || !bookingDraftReady || photoLoading || slotsLoading) {
@@ -693,7 +709,7 @@ export default function BookPhotographerPage({
                   <select
                     id="photographyType"
                     name="photographyType"
-                    required
+                    aria-required="true"
                     value={formData.photographyType}
                     onChange={(e) => setFormData((prev) => ({ ...prev, photographyType: e.target.value }))}
                     className="w-full px-4 py-3 text-text border line-border rounded-sm bg-surface focus:border-orange focus:ring-1 focus:ring-orange/25 outline-none"
@@ -710,7 +726,7 @@ export default function BookPhotographerPage({
                   <Input
                     id="sessionTitle"
                     name="title"
-                    required
+                    aria-required="true"
                     maxLength={120}
                     value={formData.title}
                     onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
@@ -739,7 +755,7 @@ export default function BookPhotographerPage({
                   <Textarea
                     id="bookingMessage"
                     name="description"
-                    required
+                    aria-required="true"
                     maxLength={2000}
                     value={formData.description}
                     onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
@@ -795,12 +811,14 @@ export default function BookPhotographerPage({
                     type="submit"
                     variant="primary"
                     className="w-full py-4 text-lg font-bold tracking-wider"
-                    disabled={!canBook}
+                    disabled={busy}
                   >
                     Review booking
                   </Button>
                   <p className="text-[10px] text-muted mt-2 text-center">
-                    The photographer must accept your request before it is confirmed.
+                    {!selectedSlot
+                      ? "Choose an available time slot to continue."
+                      : "Complete the required details above, then review your request. The photographer must accept it before it is confirmed."}
                   </p>
                 </div>
                 </> : (
