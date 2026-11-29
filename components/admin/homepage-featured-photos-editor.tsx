@@ -10,6 +10,7 @@ import {
   type HomepageHeroSlide,
   type HomepageImageFocus,
   type HomepagePhotographyContent,
+  type HomepageSocietyPhoto,
 } from "@/lib/homepage-featured-photos";
 
 const inputClass = "w-full rounded-md border border-line-border bg-bg px-3 py-2.5 text-sm text-text placeholder:text-muted focus:border-orange focus:outline-none";
@@ -47,7 +48,14 @@ export function HomepageFeaturedPhotosEditor() {
     }));
   };
 
-  const uploadImage = async (area: "hero" | "photo", index: number, file: File) => {
+  const updateSocietyPhoto = (index: number, patch: Partial<HomepageSocietyPhoto>) => {
+    setContent((current) => ({
+      ...current,
+      societyPhotos: current.societyPhotos.map((photo, photoIndex) => photoIndex === index ? { ...photo, ...patch } : photo),
+    }));
+  };
+
+  const uploadImage = async (area: "hero" | "photo" | "society", index: number, file: File) => {
     if (file.size > 10 * 1024 * 1024) {
       setNotice("Choose an image smaller than 10 MB.");
       return;
@@ -71,8 +79,10 @@ export function HomepageFeaturedPhotosEditor() {
       }
 
       if (area === "hero") updateHeroSlide(index, { image: url });
-      else updatePhoto(index, { image: url });
-      setNotice(`${area === "hero" ? `Carousel slide ${index + 1}` : `Gallery frame ${index + 1}`} uploaded. Save to publish it on the homepage.`);
+      else if (area === "photo") updatePhoto(index, { image: url });
+      else updateSocietyPhoto(index, { image: url, credit: "", creditUrl: "" });
+      const label = area === "hero" ? `Carousel slide ${index + 1}` : area === "photo" ? `Gallery frame ${index + 1}` : `Society photo ${index + 1}`;
+      setNotice(`${label} uploaded. Save to publish it on the homepage.`);
     } catch (uploadError) {
       setNotice(uploadError instanceof Error ? uploadError.message : "Image upload failed.");
     } finally {
@@ -83,7 +93,7 @@ export function HomepageFeaturedPhotosEditor() {
   const saveContent = async () => {
     const validated = parseHomepagePhotographyContent(content);
     if (!validated) {
-      setNotice("Add a valid cover photo and complete all four photo frames before saving.");
+      setNotice("Add four carousel images, two society photographs, and complete all four member-photo frames before saving.");
       return;
     }
 
@@ -108,7 +118,7 @@ export function HomepageFeaturedPhotosEditor() {
     }
   };
 
-  const uploadControl = (area: "hero" | "photo", index: number, label: string) => {
+  const uploadControl = (area: "hero" | "photo" | "society", index: number, label: string) => {
     const targetKey = `${area}-${index}`;
     const inputId = `homepage-photo-upload-${targetKey}`;
     return (
@@ -145,7 +155,7 @@ export function HomepageFeaturedPhotosEditor() {
         <div>
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-orange">Homepage photography</p>
           <h2 className="text-xl font-bold tracking-tight">Set the society’s visual tone</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Manage the four hero carousel images and all four member photographs. Fixed crops preserve the page composition; use image focus to keep each subject in frame.</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">Manage four hero slides, two society photographs, and all four member frames. Fixed crops preserve the page composition; use image focus to keep each subject in frame.</p>
         </div>
         <Button type="button" variant="primary" onClick={() => void saveContent()} disabled={editingDisabled}>
           {busy ? "Saving…" : "Publish homepage photos"}
@@ -181,6 +191,53 @@ export function HomepageFeaturedPhotosEditor() {
                 </label>
                 {focusControl(`Carousel slide ${index + 1}`, slide.focus, (focus) => updateHeroSlide(index, { focus }))}
                 <p className="text-xs leading-5 text-muted">The full-width image is cropped consistently and darkened behind the headline.</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-sm font-bold">In the field</h3>
+          <p className="mt-1 text-xs text-muted">Two supporting photographs bring the photo-walk and shared-camera parts of the society to life.</p>
+        </div>
+        <div className="grid gap-4 xl:grid-cols-2">
+          {content.societyPhotos.map((photo, index) => (
+            <article key={index} className="grid min-w-0 gap-4 rounded-lg border border-line-border bg-bg p-4 sm:grid-cols-[minmax(180px,0.9fr)_minmax(0,1.1fr)]">
+              <div className="min-w-0">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold">Society photo {String(index + 1).padStart(2, "0")}</h4>
+                  <span className="text-[10px] uppercase tracking-wider text-muted">Editorial crop</span>
+                </div>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-line-border bg-surface-2">
+                  <img src={photo.image} alt={`${photo.title} homepage preview`} className="h-full w-full object-cover" style={{ objectPosition: photo.focus }} />
+                  <span className="absolute bottom-2 left-2 rounded bg-black/65 px-2 py-1 text-[10px] font-bold text-white">Homepage preview</span>
+                </div>
+                <div className="mt-3">{uploadControl("society", index, "Upload photo")}</div>
+              </div>
+              <div className="grid content-start gap-3">
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Title
+                  <input className={inputClass} value={photo.title} maxLength={100} disabled={editingDisabled} onChange={(event) => updateSocietyPhoto(index, { title: event.currentTarget.value })} />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Caption
+                  <input className={inputClass} value={photo.caption} maxLength={180} disabled={editingDisabled} onChange={(event) => updateSocietyPhoto(index, { caption: event.currentTarget.value })} />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Image URL
+                  <input className={inputClass} value={photo.image} disabled={editingDisabled} onChange={(event) => updateSocietyPhoto(index, { image: event.currentTarget.value, credit: "", creditUrl: "" })} placeholder="HTTPS image URL or /image/photo.jpg" />
+                </label>
+                {focusControl(`Society photo ${index + 1}`, photo.focus, (focus) => updateSocietyPhoto(index, { focus }))}
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Photo credit (optional)
+                  <input className={inputClass} value={photo.credit} maxLength={120} disabled={editingDisabled} onChange={(event) => updateSocietyPhoto(index, { credit: event.currentTarget.value })} placeholder="Photographer · Source" />
+                </label>
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
+                  Credit link (optional)
+                  <input className={inputClass} value={photo.creditUrl} disabled={editingDisabled} onChange={(event) => updateSocietyPhoto(index, { creditUrl: event.currentTarget.value })} placeholder="HTTPS source page" />
+                </label>
               </div>
             </article>
           ))}

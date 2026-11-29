@@ -24,8 +24,9 @@ export async function PUT(request: Request) {
       value: {
         heroCarousel: content.heroCarousel,
         photos: content.photos,
+        societyPhotos: content.societyPhotos,
       },
-      description: "Four homepage carousel photographs, member photographs, and captions.",
+      description: "Four homepage carousel photographs, society photographs, member photographs, and captions.",
     });
 
     return jsonOk(setting.value);

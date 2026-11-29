@@ -12,9 +12,19 @@ export interface HomepageHeroSlide {
   focus: HomepageImageFocus;
 }
 
+export interface HomepageSocietyPhoto {
+  title: string;
+  caption: string;
+  image: string;
+  focus: HomepageImageFocus;
+  credit: string;
+  creditUrl: string;
+}
+
 export interface HomepagePhotographyContent {
   heroCarousel: HomepageHeroSlide[];
   photos: HomepageFeaturedPhoto[];
+  societyPhotos: HomepageSocietyPhoto[];
 }
 
 export const HOMEPAGE_FEATURED_PHOTOS_KEY = "homepage_featured_photos";
@@ -54,6 +64,24 @@ export const DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT: HomepagePhotographyContent = 
     { image: "/image/678629934_1380521207437096_795673214490872316_n.jpg", focus: "center" },
   ],
   photos: DEFAULT_HOMEPAGE_FEATURED_PHOTOS,
+  societyPhotos: [
+    {
+      title: "A shared point of view",
+      caption: "The best frames often begin with a camera passed between friends.",
+      image: "https://images.unsplash.com/photo-1741237039737-7381d9201a65?auto=format&fit=crop&w=1400&q=85",
+      focus: "center",
+      credit: "Justin Min · Unsplash",
+      creditUrl: "https://unsplash.com/photos/friends-gather-around-a-camera-looking-at-photos-U_v2LK2V6aM",
+    },
+    {
+      title: "Out in the city",
+      caption: "A photo walk turns familiar streets into a new story.",
+      image: "https://images.unsplash.com/photo-1708570319877-22e38510711c?auto=format&fit=crop&w=1400&q=85",
+      focus: "center",
+      credit: "Andy Bridge · Unsplash",
+      creditUrl: "https://unsplash.com/photos/a-group-of-people-taking-pictures-of-a-city-at-night-802agbuhm3Y/",
+    },
+  ],
 };
 
 const IMAGE_FOCUSES: HomepageImageFocus[] = ["center", "top", "bottom", "left", "right"];
@@ -100,13 +128,40 @@ export function parseHomepageFeaturedPhotos(value: unknown): HomepageFeaturedPho
   return photos;
 }
 
+function parseHomepageSocietyPhotos(value: unknown): HomepageSocietyPhoto[] | null {
+  const defaults = DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT.societyPhotos;
+  if (!Array.isArray(value) || value.length !== defaults.length) return null;
+
+  const photos: HomepageSocietyPhoto[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const record = item as Record<string, unknown>;
+    const title = typeof record.title === "string" ? record.title.trim() : "";
+    const caption = typeof record.caption === "string" ? record.caption.trim() : "";
+    const image = normalizeImageUrl(record.image);
+    const credit = typeof record.credit === "string" ? record.credit.trim() : "";
+    const rawCreditUrl = typeof record.creditUrl === "string" ? record.creditUrl.trim() : "";
+    const creditUrl = rawCreditUrl ? normalizeImageUrl(rawCreditUrl) : "";
+
+    if (!title || title.length > 100 || !caption || caption.length > 180 || !image || credit.length > 120 || (rawCreditUrl && !creditUrl)) {
+      return null;
+    }
+    photos.push({ title, caption, image, focus: parseImageFocus(record.focus), credit, creditUrl: creditUrl ?? "" });
+  }
+
+  return photos;
+}
+
 export function parseHomepagePhotographyContent(value: unknown): HomepagePhotographyContent | null {
   // Earlier versions stored only `photos` and one `heroImage`; use the four
   // bundled society photographs until an administrator saves carousel slides.
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const photos = parseHomepageFeaturedPhotos(record.photos);
-  if (!photos) return null;
+  const societyPhotos = record.societyPhotos === undefined
+    ? DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT.societyPhotos
+    : parseHomepageSocietyPhotos(record.societyPhotos);
+  if (!photos || !societyPhotos) return null;
 
   let heroCarousel = DEFAULT_HOMEPAGE_PHOTOGRAPHY_CONTENT.heroCarousel;
   if (record.heroCarousel !== undefined) {
@@ -125,5 +180,6 @@ export function parseHomepagePhotographyContent(value: unknown): HomepagePhotogr
   return {
     heroCarousel,
     photos,
+    societyPhotos,
   };
 }

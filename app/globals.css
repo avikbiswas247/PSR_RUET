@@ -2947,3 +2947,230 @@ p {
   }
 }
 
+.home-field {
+  padding: clamp(76px, 9vw, 132px) 8.2%;
+  background: var(--color-bg);
+}
+
+.home-field-heading {
+  display: grid;
+  grid-template-columns: 1fr 0.65fr;
+  align-items: end;
+  gap: 10%;
+  padding: clamp(48px, 6.5vw, 82px) 0 42px;
+}
+
+.home-field-heading h2 {
+  margin: 0;
+  font-size: clamp(50px, 7.5vw, 96px);
+  font-weight: 620;
+  letter-spacing: -0.085em;
+  line-height: 0.92;
+}
+
+.home-field-heading h2 em {
+  color: var(--color-orange);
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.075em;
+}
+
+.home-field-heading > div {
+  max-width: 390px;
+}
+
+.home-field-heading p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+.home-field-grid {
+  display: grid;
+  grid-template-columns: 1fr 0.92fr;
+  align-items: start;
+  gap: 22px;
+}
+
+.home-field-card {
+  min-width: 0;
+  margin: 0;
+}
+
+.home-field-card-2 {
+  margin-top: 90px;
+}
+
+.home-field-image {
+  position: relative;
+  aspect-ratio: 1.35;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+
+.home-field-card-2 .home-field-image {
+  aspect-ratio: 1.5;
+}
+
+.home-field-image::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.14), transparent 45%, rgba(0, 0, 0, 0.16));
+  content: "";
+  pointer-events: none;
+}
+
+.home-field-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.88);
+  transition: filter 500ms ease, transform 800ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.home-field-card:hover .home-field-image img {
+  filter: saturate(1);
+  transform: scale(1.035);
+}
+
+.home-field-index {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 18px;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.home-field-card figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+  padding-top: 16px;
+}
+
+.home-field-card h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.home-field-card figcaption p {
+  max-width: 390px;
+  margin: 6px 0 0;
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.home-field-card figcaption > :last-child {
+  flex: none;
+  color: var(--color-muted);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-align: right;
+}
+
+.home-field-card figcaption a:hover {
+  color: var(--color-orange);
+}
+
+@keyframes psr-page-arrive {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: psr-page-arrive 520ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+  }
+
+  main > *:nth-child(2) { animation-delay: 45ms; }
+  main > *:nth-child(3) { animation-delay: 90ms; }
+  main > *:nth-child(4) { animation-delay: 135ms; }
+  main > *:nth-child(5) { animation-delay: 180ms; }
+  main > *:nth-child(6) { animation-delay: 225ms; }
+
+  button:not(:disabled),
+  .button,
+  .nav-link,
+  .home-button,
+  .home-text-link {
+    transition-property: transform, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+
+  button:not(:disabled):hover,
+  .button:hover,
+  .home-button:hover {
+    transform: translateY(-2px);
+  }
+
+  main :is(.photographer-card, .portfolio-card, .event-card, .exhibition-card, .home-photo, .home-field-card) {
+    transition: transform 260ms ease, box-shadow 260ms ease, border-color 260ms ease;
+  }
+
+  main :is(.photographer-card, .portfolio-card, .event-card, .exhibition-card, .home-photo, .home-field-card):hover {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > * {
+    animation: none !important;
+  }
+
+  button:not(:disabled),
+  .button,
+  .nav-link,
+  .home-button,
+  .home-text-link,
+  main :is(.photographer-card, .portfolio-card, .event-card, .exhibition-card, .home-photo, .home-field-card) {
+    transition: none !important;
+  }
+
+  button:not(:disabled):hover,
+  .button:hover,
+  .home-button:hover,
+  main :is(.photographer-card, .portfolio-card, .event-card, .exhibition-card, .home-photo, .home-field-card):hover {
+    transform: none !important;
+  }
+}
+
+@media (max-width: 680px) {
+  .home-field {
+    padding: 76px 7%;
+  }
+
+  .home-field-heading {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 52px 0 30px;
+  }
+
+  .home-field-heading h2 {
+    font-size: clamp(50px, 13vw, 78px);
+  }
+
+  .home-field-grid {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .home-field-card-2 {
+    margin-top: 0;
+  }
+
+  .home-field-image,
+  .home-field-card-2 .home-field-image {
+    aspect-ratio: 1.3;
+  }
+}
+

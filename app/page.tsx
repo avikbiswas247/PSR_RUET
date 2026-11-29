@@ -119,8 +119,38 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="home-field" id="in-the-field">
+        <div className="home-section-label"><span>02 / IN THE FIELD</span><span>THE VIEW IS BETTER IN COMPANY</span></div>
+        <div className="home-field-heading">
+          <h2>Out there,<br /><em>together.</em></h2>
+          <div>
+            <p>Photo walks, shared discoveries and the conversations that happen between frames.</p>
+            <Link className="home-text-link" href="/events">Find a photo walk <span aria-hidden="true">↗</span></Link>
+          </div>
+        </div>
+        <div className="home-field-grid">
+          {content.societyPhotos.map((photo, index) => (
+            <figure className={`home-field-card home-field-card-${index + 1}`} key={`${photo.image}-${index}`}>
+              <div className="home-field-image">
+                <img src={photo.image} alt={photo.title} loading="lazy" decoding="async" style={{ objectPosition: photo.focus }} />
+                <span className="home-field-index">0{index + 1}</span>
+              </div>
+              <figcaption>
+                <div>
+                  <h3>{photo.title}</h3>
+                  <p>{photo.caption}</p>
+                </div>
+                {photo.credit && (photo.creditUrl
+                  ? <a href={photo.creditUrl} target="_blank" rel="noreferrer">{photo.credit}</a>
+                  : <span>{photo.credit}</span>)}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       <section className="home-gallery" id="gallery">
-        <div className="home-section-label"><span>02 / MEMBER PHOTOGRAPHY</span><span>FOUR FRAMES · MANY WAYS OF SEEING</span></div>
+        <div className="home-section-label"><span>03 / MEMBER PHOTOGRAPHY</span><span>FOUR FRAMES · MANY WAYS OF SEEING</span></div>
         <div className="home-gallery-heading">
           <h2>Through<br />our <em>eyes.</em></h2>
           <p>Small moments, distant places and familiar scenes made new by the people who frame them.</p>
@@ -154,7 +184,7 @@ export default function Home() {
       </section>
 
       <section className="home-join" id="membership">
-        <div className="home-section-label"><span>03 / YOUR NEXT CHAPTER</span><span>OPEN TO THE CURIOUS</span></div>
+        <div className="home-section-label"><span>04 / YOUR NEXT CHAPTER</span><span>OPEN TO THE CURIOUS</span></div>
         <div className="home-join-body">
           <p className="home-eyebrow"><span /> BRING YOUR POINT OF VIEW</p>
           <h2>Make room<br />for <em>your story.</em></h2>
@@ -165,7 +195,7 @@ export default function Home() {
       </section>
 
       <section className="home-gatherings" id="gatherings">
-        <div className="home-section-label"><span>04 / OUT THERE, TOGETHER</span><span>MAKE SOMETHING HAPPEN</span></div>
+        <div className="home-section-label"><span>05 / OUT THERE, TOGETHER</span><span>MAKE SOMETHING HAPPEN</span></div>
         <div className="home-gatherings-grid">
           <div className="home-gatherings-copy">
             <h2>Good frames<br />happen <em>together.</em></h2>
