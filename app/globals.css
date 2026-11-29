@@ -2103,8 +2103,8 @@ p {
 
 .home-hero-shade {
   background:
-    linear-gradient(90deg, rgba(6, 6, 6, 0.86) 0%, rgba(6, 6, 6, 0.58) 36%, rgba(6, 6, 6, 0.12) 75%),
-    linear-gradient(0deg, rgba(6, 6, 6, 0.66) 0%, transparent 56%);
+    linear-gradient(90deg, rgba(6, 6, 6, 0.94) 0%, rgba(6, 6, 6, 0.8) 34%, rgba(6, 6, 6, 0.44) 58%, rgba(6, 6, 6, 0.08) 82%),
+    linear-gradient(0deg, rgba(6, 6, 6, 0.76) 0%, rgba(6, 6, 6, 0.08) 58%);
 }
 
 .home-hero-topline {
@@ -2122,6 +2122,7 @@ p {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.2em;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
 }
 
 .home-hero-copy {
@@ -2154,6 +2155,7 @@ p {
   font-weight: 650;
   letter-spacing: -0.09em;
   line-height: 0.86;
+  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.72);
 }
 
 .home-hero h1 em,
@@ -2170,9 +2172,10 @@ p {
 .home-hero-lede {
   max-width: 470px;
   margin: 24px 0 0;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.94);
   font-size: clamp(14px, 1.2vw, 17px);
   line-height: 1.8;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
 }
 
 .home-hero-actions {
@@ -2213,7 +2216,7 @@ p {
 
 .home-button-quiet {
   border: 1px solid rgba(255, 255, 255, 0.46);
-  background: rgba(8, 8, 8, 0.18);
+  background: rgba(8, 8, 8, 0.48);
 }
 
 .home-button-quiet:hover {
@@ -2236,6 +2239,7 @@ p {
 .home-hero-caption {
   right: 8.2%;
   bottom: 76px;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
 }
 
 .home-scroll-cue {
@@ -2244,6 +2248,7 @@ p {
   align-items: center;
   gap: 12px;
   text-decoration: none;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
 }
 
 .home-scroll-cue i {
@@ -2309,6 +2314,7 @@ p {
   font-size: 8px;
   font-weight: 800;
   letter-spacing: 0.16em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
 }
 
 .home-society,
@@ -2735,8 +2741,8 @@ p {
 
   .home-hero-shade {
     background:
-      linear-gradient(90deg, rgba(6, 6, 6, 0.58), rgba(6, 6, 6, 0.08)),
-      linear-gradient(0deg, rgba(6, 6, 6, 0.84), rgba(6, 6, 6, 0.06) 85%);
+      linear-gradient(90deg, rgba(6, 6, 6, 0.76), rgba(6, 6, 6, 0.28)),
+      linear-gradient(0deg, rgba(6, 6, 6, 0.94), rgba(6, 6, 6, 0.56) 48%, rgba(6, 6, 6, 0.08) 88%);
   }
 
   .home-hero-topline {
