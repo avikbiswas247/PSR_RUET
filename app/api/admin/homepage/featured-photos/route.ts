@@ -21,7 +21,11 @@ export async function PUT(request: Request) {
 
     const setting = await SiteSettingService.saveSettingByKey({
       key: HOMEPAGE_FEATURED_PHOTOS_KEY,
-      value: content,
+      value: {
+        heroImage: content.heroImage,
+        heroFocus: content.heroFocus,
+        photos: content.photos,
+      },
       description: "Cover photo, member photographs, and captions shown on the homepage.",
     });
 
