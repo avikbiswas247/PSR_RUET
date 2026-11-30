@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { Plus, Trash2, Download, Check, X, Image as ImageIcon } from "lucide-react";
+import { downloadSelectedList } from "@/lib/participation/selected-list-export";
 
 type Target = { id: string; title: string | null; slug: string; cover_image_url?: string | null };
 type Field = { id: string; label: string; type: "text" | "textarea" | "number" | "select" | "email" | "tel"; required: boolean; options?: string[] };
@@ -22,21 +23,15 @@ async function api(url: string, method = "GET", body?: unknown) {
   return payload.data;
 }
 
-function escapeHtml(value: string) {
-  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
-  return value.replace(/[&<>"']/g, (character) => entities[character]);
-}
-
-function downloadSelectedList(title: string, participants: Request[], eventLogo?: string | null) {
-  const rows = participants.map((participant) => `<tr><td>${escapeHtml(participant.full_name)}</td><td>${escapeHtml(participant.email)}</td><td>${escapeHtml(participant.phone)}</td><td>${escapeHtml(participant.department)}</td><td>${(participant.selected_photo_urls || []).length}</td></tr>`).join("");
-  const psrLogoUrl = new URL("/psr-logo-dark.png", window.location.origin).toString();
-  const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)} selected participants</title><style>body{font:15px Arial;background:#090909;color:#f4f1ed;padding:40px}header{border-bottom:3px solid #ff7417;padding-bottom:20px}.logos{display:flex;align-items:center;gap:24px}.logos img{max-width:240px;max-height:80px;object-fit:contain}h1{color:#ff7417}table{width:100%;border-collapse:collapse;margin-top:28px}th{background:#ff7417;color:#14110f;text-align:left}td,th{padding:12px;border:1px solid #333}tr:nth-child(even){background:#171717}</style><header><div class="logos"><img src="${escapeHtml(psrLogoUrl)}" alt="PSR Photographic Society">${eventLogo ? `<img src="${escapeHtml(eventLogo)}" alt="${escapeHtml(title)} event image">` : ""}</div><h1>${escapeHtml(title)} · Selected participants</h1><p>${participants.length} selected participants</p></header><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Selected photos</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const link = document.createElement("a");
-  const downloadUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-  link.href = downloadUrl;
-  link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-selected.html`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+function blobToDataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string"
+      ? resolve(reader.result)
+      : reject(new Error("Unable to prepare the PSR logo."));
+    reader.onerror = () => reject(reader.error || new Error("Unable to prepare the PSR logo."));
+    reader.readAsDataURL(blob);
+  });
 }
 
 const id = () => crypto.randomUUID();
@@ -50,7 +45,25 @@ export default function ParticipationAdmin() {
   const [error, setError] = React.useState("");
   const [notice, setNotice] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [exporting, setExporting] = React.useState(false);
   const [numbersText, setNumbersText] = React.useState("");
+  const [psrLogoDataUrl, setPsrLogoDataUrl] = React.useState("");
+
+  React.useEffect(() => {
+    let cancelled = false;
+    const loadLogo = (path: string) => fetch(path, { cache: "force-cache" }).then((response) => {
+      if (!response.ok) throw new Error("Unable to load the PSR logo for the download.");
+      return response.blob();
+    }).then(blobToDataUrl);
+    void loadLogo("/psr-logo-dark.png")
+      .then((logo) => {
+        if (!cancelled) setPsrLogoDataUrl(logo);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) setError(cause instanceof Error ? cause.message : "Unable to load the PSR logo for the download.");
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   React.useEffect(() => {
     api(`/api/admin/${type}s`).then(setTargets).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Unable to load events."));
@@ -200,10 +213,23 @@ export default function ParticipationAdmin() {
       {targetId && <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><h2 className="text-xl font-semibold">Participation requests</h2><p className="text-sm text-muted">{requests.filter((request) => request.status === "PENDING").length} waiting · {selected.length} selected</p></div>
-          <button type="button" disabled={!selected.length} onClick={() => {
+          <button type="button" disabled={!selected.length || !psrLogoDataUrl || exporting} onClick={async () => {
             const target = targets.find((item) => item.id === targetId);
-            downloadSelectedList(target?.title || "PSR", selected, target?.cover_image_url);
-          }} className="button button-secondary inline-flex items-center gap-2 disabled:opacity-40"><Download size={15} />Download selected list</button>
+            if (!psrLogoDataUrl) {
+              setError("The PSR logo is not ready yet. Please try again in a moment.");
+              return;
+            }
+            const fallbackTitle = type === "event" ? "Untitled event" : "Untitled exhibition";
+            setExporting(true);
+            setError("");
+            try {
+              await downloadSelectedList(target?.title?.trim() || fallbackTitle, type, selected, psrLogoDataUrl);
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : "Unable to create the PNG download.");
+            } finally {
+              setExporting(false);
+            }
+          }} className="button button-secondary inline-flex items-center gap-2 disabled:opacity-40"><Download size={15} />{!psrLogoDataUrl ? "Preparing download…" : exporting ? "Creating PNG…" : "Download selected PNG"}</button>
         </div>
 
         {!requests.length ? <div className="rounded-xl border border-line-border bg-surface p-8 text-center text-sm text-muted">No participation requests yet.</div> : <div className="grid gap-3">
