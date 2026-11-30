@@ -29,12 +29,14 @@ function escapeHtml(value: string) {
 
 function downloadSelectedList(title: string, participants: Request[], eventLogo?: string | null) {
   const rows = participants.map((participant) => `<tr><td>${escapeHtml(participant.full_name)}</td><td>${escapeHtml(participant.email)}</td><td>${escapeHtml(participant.phone)}</td><td>${escapeHtml(participant.department)}</td><td>${(participant.selected_photo_urls || []).length}</td></tr>`).join("");
-  const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)} selected participants</title><style>body{font:15px Arial;background:#090909;color:#f4f1ed;padding:40px}header{border-bottom:3px solid #ff7417;padding-bottom:20px}.logos{display:flex;align-items:center;gap:24px}.logos img{max-width:240px;max-height:80px;object-fit:contain}h1{color:#ff7417}table{width:100%;border-collapse:collapse;margin-top:28px}th{background:#ff7417;color:#14110f;text-align:left}td,th{padding:12px;border:1px solid #333}tr:nth-child(even){background:#171717}</style><header><div class="logos"><img src="/psr-logo-dark.png" alt="PSR Photographic Society">${eventLogo ? `<img src="${escapeHtml(eventLogo)}" alt="${escapeHtml(title)} event image">` : ""}</div><h1>${escapeHtml(title)} · Selected participants</h1><p>${participants.length} selected participants</p></header><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Selected photos</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const psrLogoUrl = new URL("/psr-logo-dark.png", window.location.origin).toString();
+  const html = `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)} selected participants</title><style>body{font:15px Arial;background:#090909;color:#f4f1ed;padding:40px}header{border-bottom:3px solid #ff7417;padding-bottom:20px}.logos{display:flex;align-items:center;gap:24px}.logos img{max-width:240px;max-height:80px;object-fit:contain}h1{color:#ff7417}table{width:100%;border-collapse:collapse;margin-top:28px}th{background:#ff7417;color:#14110f;text-align:left}td,th{padding:12px;border:1px solid #333}tr:nth-child(even){background:#171717}</style><header><div class="logos"><img src="${escapeHtml(psrLogoUrl)}" alt="PSR Photographic Society">${eventLogo ? `<img src="${escapeHtml(eventLogo)}" alt="${escapeHtml(title)} event image">` : ""}</div><h1>${escapeHtml(title)} · Selected participants</h1><p>${participants.length} selected participants</p></header><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Department</th><th>Selected photos</th></tr></thead><tbody>${rows}</tbody></table>`;
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const downloadUrl = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  link.href = downloadUrl;
   link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-selected.html`;
   link.click();
-  URL.revokeObjectURL(link.href);
+  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 }
 
 const id = () => crypto.randomUUID();
