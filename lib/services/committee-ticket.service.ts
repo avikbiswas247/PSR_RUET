@@ -24,11 +24,14 @@ function validateDueDate(value: string | null | undefined) {
   return value;
 }
 
-export async function listTickets(input: { userId: string; roles: readonly string[] }) {
+export async function listTickets(input: { userId: string; roles: readonly string[]; eventId?: string | null }) {
   ensureCanUseTickets(input.roles);
   const admin = isAdmin(input.roles);
+  if (input.eventId && (!admin || !UUID.test(input.eventId))) {
+    throw new CommitteeTicketError("Only administrators can view tickets scoped to an event.", "FORBIDDEN");
+  }
   const [tickets, members] = await Promise.all([
-    TicketRepo.listCommitteeTickets(admin ? null : input.userId),
+    TicketRepo.listCommitteeTickets(admin ? null : input.userId, 1000, input.eventId ?? null),
     admin ? TicketRepo.listCommitteeTicketAssignees() : Promise.resolve([]),
   ]);
   const summary = {
@@ -55,9 +58,10 @@ export async function getTicket(input: { ticketId: string; userId: string; roles
 
 export async function createTicket(input: {
   actorId: string; roles: readonly string[]; title: string; description?: string;
-  priority?: string; assignedTo: string; dueDate?: string | null;
+  priority?: string; assignedTo: string; dueDate?: string | null; eventId?: string | null;
 }) {
   if (!isAdmin(input.roles)) throw new CommitteeTicketError("Only administrators can create and assign tickets.", "FORBIDDEN");
+  if (input.eventId && !UUID.test(input.eventId)) throw new CommitteeTicketError("Choose a valid event.", "INVALID_EVENT");
   const title = input.title.trim();
   const description = input.description?.trim() ?? "";
   const priority = input.priority ?? "MEDIUM";
@@ -67,7 +71,7 @@ export async function createTicket(input: {
   if (!UUID.test(input.assignedTo)) throw new CommitteeTicketError("Choose an approved committee member to assign this ticket.", "INVALID_ASSIGNEE");
   return TicketRepo.createCommitteeTicket({
     title, description, priority: priority as TicketPriority, assignedTo: input.assignedTo,
-    dueDate: validateDueDate(input.dueDate), createdBy: input.actorId,
+    dueDate: validateDueDate(input.dueDate), createdBy: input.actorId, eventId: input.eventId ?? null,
   });
 }
 

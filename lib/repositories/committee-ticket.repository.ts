@@ -18,7 +18,11 @@ export type CommitteeTicket = {
   assignee_name: string | null;
   created_by: string | null;
   creator_name: string | null;
+  event_id: string | null;
+  event_title: string | null;
+  event_start_at: string | Date | null;
   due_date: string | Date | null;
+  completed_at: string | Date | null;
   created_at: string | Date;
   updated_at: string | Date;
 };
@@ -45,20 +49,23 @@ export type CommitteeAssignee = {
 const TICKET_SELECT = `
   SELECT t.id, t.ticket_number, t.title, t.description, t.status, t.priority, t.progress_percent,
          t.assigned_to, assignee.full_name AS assignee_name, t.created_by, creator.full_name AS creator_name,
-         t.due_date, t.created_at, t.updated_at
+         t.event_id, e.title AS event_title, e.start_at AS event_start_at,
+         t.due_date, t.completed_at, t.created_at, t.updated_at
   FROM committee_tickets t
   LEFT JOIN users assignee ON assignee.id = t.assigned_to
-  LEFT JOIN users creator ON creator.id = t.created_by`;
+  LEFT JOIN users creator ON creator.id = t.created_by
+  LEFT JOIN events e ON e.id = t.event_id`;
 
-export function listCommitteeTickets(assignedTo: string | null, limit = 100) {
+export function listCommitteeTickets(assignedTo: string | null, limit = 100, eventId: string | null = null) {
   return many<CommitteeTicket>(
     `${TICKET_SELECT}
      WHERE ($1::uuid IS NULL OR t.assigned_to = $1)
+       AND ($3::uuid IS NULL OR t.event_id = $3)
      ORDER BY CASE t.status WHEN 'BLOCKED' THEN 0 WHEN 'IN_PROGRESS' THEN 1 WHEN 'TODO' THEN 2 ELSE 3 END,
               CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END,
               t.updated_at DESC
      LIMIT $2`,
-    [assignedTo, limit],
+    [assignedTo, limit, eventId],
   );
 }
 
@@ -104,14 +111,14 @@ async function ensureAssignee(client: DatabaseClient, assigneeId: string | null)
 
 export async function createCommitteeTicket(input: {
   title: string; description: string; priority: TicketPriority; assignedTo: string;
-  dueDate: string | null; createdBy: string;
+  dueDate: string | null; createdBy: string; eventId?: string | null;
 }) {
   return transaction(async (client) => {
     await ensureAssignee(client, input.assignedTo);
     const result = await client.query<CommitteeTicket>(
-      `INSERT INTO committee_tickets (title, description, priority, assigned_to, due_date, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [input.title, input.description, input.priority, input.assignedTo, input.dueDate, input.createdBy],
+      `INSERT INTO committee_tickets (title, description, priority, assigned_to, due_date, created_by, event_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [input.title, input.description, input.priority, input.assignedTo, input.dueDate, input.createdBy, input.eventId ?? null],
     );
     const ticket = result.rows[0];
     if (!ticket) throw new Error("Ticket creation failed.");
@@ -156,6 +163,11 @@ export async function updateCommitteeTicket(input: {
     if (input.patch.title !== undefined) set("title", input.patch.title);
     if (input.patch.description !== undefined) set("description", input.patch.description);
     if (input.patch.status !== undefined) set("status", input.patch.status);
+    if (input.patch.status === "DONE" && (current.status !== "DONE" || !current.completed_at)) {
+      set("completed_at", new Date());
+    } else if (input.patch.status !== undefined && input.patch.status !== "DONE" && current.status === "DONE") {
+      set("completed_at", null);
+    }
     if (input.patch.priority !== undefined) set("priority", input.patch.priority);
     if (input.patch.progressPercent !== undefined) set("progress_percent", input.patch.progressPercent);
     if (input.patch.assignedTo !== undefined) {

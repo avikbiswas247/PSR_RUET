@@ -11,7 +11,8 @@
     "db:migrate:admin-gallery": "node scripts/migrate-admin-gallery.mjs",
     "db:migrate:alumni-profile": "node scripts/migrate-alumni-profile.mjs",
     "db:migrate:user-cover-photo": "node scripts/migrate-user-cover-photo.mjs",
-    "db:migrate:membership-payment": "node scripts/migrate-membership-payment.mjs"
+    "db:migrate:membership-payment": "node scripts/migrate-membership-payment.mjs",
+    "db:migrate:event-committee-tasks": "node scripts/migrate-event-committee-tasks.mjs"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.2",
